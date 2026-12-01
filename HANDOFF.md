@@ -33,7 +33,6 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ---
 
-<<<<<<< HEAD
 ## Session 2 — 2026-12-01 — Antigravity
 **Branch:** `antigravity/terrain`
 
