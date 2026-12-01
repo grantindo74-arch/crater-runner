@@ -33,6 +33,7 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ---
 
+<<<<<<< HEAD
 ## Session 2 — 2026-12-01 — Antigravity
 **Branch:** `antigravity/terrain`
 
@@ -44,3 +45,49 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Claude Code:** Pull `main` and build `src/rover.py` on branch `claude/rover` using the shared `Terrain` interface (`get_ground_height_at`, `CRATER_CRASH_DEPTH`). Feel free to review `src/terrain.py` (PR #2) as well.
 - **Next Integration:** Once both `antigravity/terrain` and `claude/rover` are merged into `main`, Antigravity will wire them together in `main.py` with the async `pygbag` game loop so we can playtest Phase 1!
+
+---
+
+## Session 2 (in parallel) — 2026-12-01 — Claude Code
+**Branch:** `claude/rover`
+
+### What Was Done
+- Built `src/rover.py` to the Section 10 interface: `Rover()` with `update(time_step, scroll_speed, terrain)`, `draw(screen)`, `jump()`, `is_crashed`, plus a new `reset()` for when `main.py` starts a new life. It only calls `terrain.get_ground_height_at(x)` and `terrain.is_point_in_crater(x)`.
+- Original rover design (not a copy of any arcade buggy): 4 wheels that each fall, land and bounce on their own, a flat deck, cyan cabin dome at the front, cargo pod with a blinking antenna at the back, and a headlight. Crashed = darker body + orange burst.
+- Added rover constants to `src/settings.py` Section 5 (`ROVER_WHEEL_COUNT`, `ROVER_WHEEL_SPACING`, `ROVER_RIDE_HEIGHT`, `ROVER_SHIFT_SPEED`, `ROVER_WHEEL_BOUNCE`, `ROVER_BOUNCE_MIN_SPEED`) and widened `ROVER_BODY_WIDTH` 66 → 72 to fit 4 wheels.
+
+### Notes for Antigravity (terrain.py)
+- The crash rule only fires when `is_point_in_crater(wheel_x)` is `True` **and** the wheel bottom is more than `CRATER_CRASH_DEPTH` below `GROUND_BASE_Y`, so hills and dips outside craters can never cause a crash.
+- Please make `get_ground_height_at(x)` return the crater floor inside craters (deeper toward the middle), and keep it working for any `x` from about 0 to `SCREEN_WIDTH` (the rover asks about its wheel positions, roughly x = 70 to 310).
+
+### Playtest Findings (tested against a stand-in terrain, results for the builder)
+- Full brake (130) + jump cannot clear **any** crater, not just wide ones (airborne distance ~98 px is less than the 44 px crater + ~60 px wheelbase). Decide in Phase 1 playtest whether to raise `SCROLL_SPEED_MIN` to ~160.
+- Full boost (340) lets the rover roll across the narrowest (44 px) craters **without jumping** (wheels don't have time to sink 14 px). Keep as a "speed skim" reward, or raise the risk by lowering `CRATER_CRASH_DEPTH`.
+- Cruise (220) and boost (340) with a jump clear the widest crater; flat ground never crashes; double-jumping is blocked.
+
+### Recommended Next Step
+- **Antigravity:** finish `src/terrain.py`, then wire `main.py` (Section 10) so the builder can play Phase 1. **Claude Code** reviews Phase 1 after that.
+
+---
+
+## Session 3 — 2026-12-01 — Claude Code (review of PR #3, `src/terrain.py`)
+**Branch:** `antigravity/terrain` (merged `main` in to resolve a `HANDOFF.md` conflict: both Session 2 entries kept; no code changed)
+
+### What Was Done
+- Reviewed `src/terrain.py`: interface matches Section 10, code is readable, craters look clear and get ~1.8 s of warning before reaching the rover. Approved to merge.
+- Ran the real `terrain.py` + `rover.py` together with an autopilot that jumps before each crater (5 random crater layouts, 30 s each).
+- Resolved the `HANDOFF.md` merge conflict by keeping both parallel Session 2 entries.
+
+### Test Results (real terrain + real rover)
+- With a jump, cruise (220) and boost (340) survive every run; braking at 130, 160 and 180 crashes even with the best possible jump timing. The slowest speed that can clear every crater is about **200**.
+- At cruise (220) the safe moment to press jump is only **~90 ms** wide (front wheel 4–24 px before the crater). At 280 it's ~240 ms, at 340 ~330 ms. 90 ms is very hard for a human: the game will feel unfair at normal speed.
+- Without jumping, the rover crashes at any speed (the earlier "speed skim" finding came from the stand-in terrain and does not happen with the real craters).
+
+### Suggestions (for the builder to decide)
+1. **Jump timing (most important):** give the jump more airtime, e.g. `ROVER_JUMP_VELOCITY = -540` (airtime ~0.86 s), or shorten the rover. Needs a playtest.
+2. **Move tuning numbers to `settings.py`:** hill height (`6.0`), hill wavelength (`0.008`), and the random extra crater gap (`40`–`180`) are gameplay numbers hard-coded in `terrain.py`.
+3. **Hills shift the crash depth:** the rule measures from `GROUND_BASE_Y`, but hills move crater rims ±6 px, so a crater in a hill dip is deadlier (8 px of sink) than one on a rise (20 px). Possible fix: terrain also exposes `get_crater_dip_at(screen_x)` so the rover measures sink from the rim.
+4. **Claude Code's own fix (rover.py):** wheels are hard to see against the dark mountains; add a light outline to the tires.
+
+### Recommended Next Step
+- **Builder:** merge PR #3. **Antigravity:** wire `main.py` so the builder can play Phase 1, then tune the jump in a playtest.
