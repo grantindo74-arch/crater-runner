@@ -30,3 +30,17 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ### Recommended Next Step
 - **Builder:** Sign off and merge PR #1 into `main`! Once merged, Antigravity will start `antigravity/terrain` (`src/terrain.py`) and Claude Code can start `claude/rover` (`src/rover.py`).
+
+---
+
+## Session 2 — 2026-12-01 — Antigravity
+**Branch:** `antigravity/terrain`
+
+### What Was Done
+- Merged PR #1 (`foundation/scaffolding-and-plan`) into `main` and created branch `antigravity/terrain`.
+- Built `src/terrain.py` (189 lines) with the 3-layer parallax background: slow-drifting stars and ringed planet (0.1x), repeating jagged lunar mountains (0.3x), and full-speed scrolling lunar ground with gentle rolling hills and randomly spaced craters (1.0x).
+- Implemented and smoke-tested the shared interface methods (`update(time_step, scroll_speed)`, `draw(screen)`, `get_ground_height_at(screen_x)`, `is_point_in_crater(screen_x)`, and `carve_crater_at(screen_x, width)`).
+
+### Recommended Next Step
+- **Claude Code:** Pull `main` and build `src/rover.py` on branch `claude/rover` using the shared `Terrain` interface (`get_ground_height_at`, `CRATER_CRASH_DEPTH`). Feel free to review `src/terrain.py` (PR #2) as well.
+- **Next Integration:** Once both `antigravity/terrain` and `claude/rover` are merged into `main`, Antigravity will wire them together in `main.py` with the async `pygbag` game loop so we can playtest Phase 1!
