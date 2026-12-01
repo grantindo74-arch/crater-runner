@@ -90,3 +90,17 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ### Recommended Next Step
 - **Builder:** merge PR #3. **Antigravity:** wire `main.py` so the builder can play Phase 1, then tune the jump in a playtest.
+
+---
+
+## Session 4 — 2026-12-01 — Antigravity
+**Branch:** `antigravity/phase1-main`
+
+### What Was Done
+- Merged PR #3 (`antigravity/terrain`) into `main` so both `src/terrain.py` and `src/rover.py` are now on `main`.
+- Built `main.py` (186 lines) in the repository root with the `pygbag`-compatible async game loop (`asyncio.run(main())` + `await asyncio.sleep(0)` every frame), `START -> PLAYING -> GAME_OVER` state flow, smooth Arrow/WASD speed controls, jump controls with click/touch fallback, and a clean Phase 1 top status bar.
+- Updated `README.md` with plain-English instructions for running the game locally, and ran integration checks verifying `Terrain`, `Rover`, and `main.py` scroll/jump/crash/reset behavior together.
+
+### Recommended Next Step
+- **Claude Code:** Review `main.py` (PR #4) for `pygbag` web-compatibility, readability, and edge cases.
+- **Builder:** Merge PR #4, run `python main.py` to playtest Phase 1, and let us know which of Claude's Session 3 polish suggestions (jump airtime, moving hill/crater gap numbers to `settings.py`, `get_crater_dip_at`, tire outlines) you want applied before we start Phase 2!
