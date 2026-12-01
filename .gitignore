@@ -1,0 +1,17 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# pygbag web build output
+build/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -157,3 +157,27 @@ jobs:
 2. In the repository on GitHub, go to **Settings → Pages**.
 3. Under **Build and deployment → Source**, select **GitHub Actions**.
 4. Once the workflow finishes, your game will be live at **`https://grantbuildswithai.com/crater-runner/`** (GitHub Pages automatically maps project repositories under your account to subpaths on your custom domain).
+
+---
+
+## 10. Team Split & Branch Workflow ("Who's Doing What")
+To avoid merge conflicts, **Antigravity** and **Claude Code** work on separate Git branches and own separate files during each phase. Each agent pulls `main` before starting a new branch, pushes its branch when done, and updates `HANDOFF.md`.
+
+### Branch Naming Convention
+- `antigravity/<short-task-name>` for Antigravity branches
+- `claude/<short-task-name>` for Claude Code branches
+- `foundation/<short-task-name>` for shared initial scaffolding
+
+### Proposed Phase-by-Phase Split (Pending Builder & Claude Code Sign-Off)
+
+| Phase | Antigravity Owns | Claude Code Owns | Integration & Review |
+| :--- | :--- | :--- | :--- |
+| **Foundation** | Repo scaffolding (`CLAUDE.md`, `AGENTS.md`, `HANDOFF.md`, `requirements.txt`, `.gitignore`, `.github/workflows/deploy.yml`) + `src/settings.py` | Reviews foundation PR, suggests any tweaks to `src/settings.py` or the split below | Builder signs off and merges into `main` |
+| **Phase 1: World & Rover** | `src/terrain.py` (3-layer parallax stars/mountains + scrolling lunar ground & craters) | `src/rover.py` (6-wheeled rover, wheel bounce, jumping, keyboard/touch controls) | Antigravity wires `main.py` (async `pygbag` loop); Claude Code reviews Phase 1 |
+| **Phase 2: Weapons & Hazards** | `src/enemies.py` (rocks, mines, patrolling UFOs, falling bombs that carve new craters) | Dual-axis weapons (forward laser + upward missile) in `src/rover.py` + collision hookups | Claude Code wires Phase 2 into `main.py`; Antigravity reviews Phase 2 |
+| **Phase 3: Polish & Web Build** | `src/sounds.py` (synthesized retro audio) + `pygbag --build .` browser test | `src/hud.py` (score, Checkpoints A–E progress bar, lives, Start/Game Over screens) | Both review final build; merge to `main` to trigger GitHub Pages deploy |
+
+### Shared Interface Agreements (So Both Agents Fit Together Smoothly)
+- **All constants live in `src/settings.py`.** If either agent needs a new constant, add it to `src/settings.py` with a clear plain-English comment explaining what happens if the builder changes the number.
+- **Terrain height helper (`src/terrain.py`):** Exposes `get_ground_height_at(screen_x)` and `is_point_in_crater(screen_x)` so `src/rover.py` and `src/enemies.py` can query the ground cleanly without touching terrain internals.
+- **Crater carving (`src/terrain.py`):** Exposes `carve_crater_at(screen_x, width)` so UFO bombs from `src/enemies.py` can blast new craters into the ground.
