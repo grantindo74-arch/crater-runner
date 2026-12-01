@@ -79,9 +79,22 @@ BOMB_CRATER_WIDTH = 54    # Width of a new crater carved by an alien UFO bomb
 ROVER_HOME_X = 180        # Normal horizontal position of the rover on screen
 ROVER_MIN_X = 110         # Farthest left the rover shifts when braking
 ROVER_MAX_X = 270         # Farthest right the rover shifts when accelerating
-ROVER_BODY_WIDTH = 66     # Width of the moon rover chassis in pixels
-ROVER_BODY_HEIGHT = 24    # Height of the moon rover chassis in pixels
-ROVER_WHEEL_RADIUS = 9    # Radius of each of the 3 visible side wheels
+ROVER_BODY_WIDTH = 72     # Width of the rover chassis in pixels
+ROVER_BODY_HEIGHT = 24    # Height of the rover (deck + cabin dome) in pixels
+ROVER_WHEEL_RADIUS = 9    # Radius of each wheel in pixels
+ROVER_WHEEL_COUNT = 4     # Number of wheels along the rover's side
+ROVER_WHEEL_SPACING = 20  # Distance between neighbouring wheel centers (keep above 2 x radius so wheels don't overlap)
+ROVER_RIDE_HEIGHT = 7     # Gap between the wheel centers and the bottom of the chassis (the suspension struts)
+ROVER_SHIFT_SPEED = 90.0  # How fast the rover slides left/right on screen when you brake or boost (pixels per second)
+
+# Bounce: when a wheel lands hard, it springs back up a little.
+ROVER_WHEEL_BOUNCE = 0.3       # 0 = no bounce, 0.5 = bounces back at half the landing speed
+ROVER_BOUNCE_MIN_SPEED = 120.0 # Landings slower than this just settle without bouncing
+
+# Wide craters vs. braking (an intentional design choice, see setup.md Section 10):
+# a jump keeps the rover airborne ~0.75 s, and the rover must travel the crater width
+# PLUS its wheelbase (~60 px) to clear it. The widest crater (74 px) needs roughly
+# 180 px/s, so cruising (220) clears it but full braking (130) does not.
 
 # Jump physics: higher GRAVITY makes jumps snappier; more negative JUMP_VELOCITY
 # makes the rover jump higher (in Pygame, negative Y points upward).
