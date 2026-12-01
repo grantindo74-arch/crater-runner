@@ -1,8 +1,8 @@
 name: Build and Deploy Crater Runner to GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
+  # Trigger manually via the "Run workflow" button on GitHub Actions
+  # so early phases don't fail or publish before you're ready.
   workflow_dispatch:
 
 permissions:

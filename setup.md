@@ -179,5 +179,13 @@ To avoid merge conflicts, **Antigravity** and **Claude Code** work on separate G
 
 ### Shared Interface Agreements (So Both Agents Fit Together Smoothly)
 - **All constants live in `src/settings.py`.** If either agent needs a new constant, add it to `src/settings.py` with a clear plain-English comment explaining what happens if the builder changes the number.
-- **Terrain height helper (`src/terrain.py`):** Exposes `get_ground_height_at(screen_x)` and `is_point_in_crater(screen_x)` so `src/rover.py` and `src/enemies.py` can query the ground cleanly without touching terrain internals.
-- **Crater carving (`src/terrain.py`):** Exposes `carve_crater_at(screen_x, width)` so UFO bombs from `src/enemies.py` can blast new craters into the ground.
+- **Scroll speed ownership (`main.py`):** `main.py` owns the current `scroll_speed` (reading Left/Right or A/D input and accelerating/braking smoothly) and passes it to both `terrain` and `rover` each frame.
+- **Standard module methods:** Every game object follows the same `update(...)` and `draw(screen)` pattern:
+  - `src/terrain.py`: `terrain.update(time_step, scroll_speed)` and `terrain.draw(screen)`
+  - `src/rover.py`: `rover.update(time_step, scroll_speed, terrain)`, `rover.draw(screen)`, `rover.jump()`, and `rover.is_crashed` (`True`/`False`)
+- **Terrain helpers (`src/terrain.py`):**
+  - `get_ground_height_at(screen_x)` returns the Y coordinate of the ground (dipping down inside craters) so the rover's wheels can follow the surface smoothly.
+  - `is_point_in_crater(screen_x)` returns `True` if `screen_x` is over a crater opening.
+  - `carve_crater_at(screen_x, width)` blasts a new crater into the ground when a UFO bomb lands (Phase 2).
+- **Crater crash rule (`src/rover.py`):** Rather than an unfair instant death if a tire barely clips a crater edge, the rover crashes once any grounded wheel sinks deeper than `CRATER_CRASH_DEPTH` pixels below `GROUND_BASE_Y`.
+- **Braking + jumping wide craters (intentional playtest choice):** `SCROLL_SPEED_MIN` stays at `130.0` and `CRATER_MAX_WIDTH` at `74` for now — braking into a wide crater is meant to be risky so players need momentum for big jumps. We will playtest how this feels in Phase 1 and tune in `src/settings.py` if needed.

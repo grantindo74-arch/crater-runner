@@ -52,7 +52,7 @@ COLOR_HUD_PANEL = (20, 24, 44)         # Dark bar at the top of the screen
 # =============================================================================
 # Changing these changes how fast the lunar surface scrolls past the rover.
 SCROLL_SPEED_NORMAL = 220.0  # Cruising speed when no left/right key is pressed
-SCROLL_SPEED_MIN = 130.0     # Slowest speed when holding Left / A (braking)
+SCROLL_SPEED_MIN = 130.0     # Slowest speed when holding Left / A (braking — risky to jump wide craters!)
 SCROLL_SPEED_MAX = 340.0     # Fastest speed when holding Right / D (boosting)
 SCROLL_ACCELERATION = 360.0  # How quickly the rover speeds up or slows down
 
@@ -69,6 +69,7 @@ HUD_BAR_HEIGHT = 48       # Height reserved at the top for the scoreboard bar
 CRATER_MIN_WIDTH = 44     # Narrowest crater gap in pixels
 CRATER_MAX_WIDTH = 74     # Widest crater gap in pixels (keep jumpable!)
 CRATER_DEPTH = 38         # How deep craters dip visually into the ground
+CRATER_CRASH_DEPTH = 14   # How far a wheel can sink into a crater before crashing
 CRATER_MIN_SPACING = 240  # Minimum flat distance between two craters
 BOMB_CRATER_WIDTH = 54    # Width of a new crater carved by an alien UFO bomb
 
