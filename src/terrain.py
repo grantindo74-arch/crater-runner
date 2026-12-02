@@ -75,8 +75,9 @@ class Terrain:
                 "left_world_x": self.next_crater_world_x,
                 "width": float(crater_width),
             })
-            # Leave at least CRATER_MIN_SPACING of flat ground before the next crater.
-            extra_gap = random.randint(40, 180)
+            # Leave generous flat ground between natural craters so UFO bombs
+            # have open space to carve fair, jumpable craters in between.
+            extra_gap = random.randint(180, 340)
             self.next_crater_world_x += crater_width + settings.CRATER_MIN_SPACING + extra_gap
 
     def get_ground_height_at(self, screen_x):

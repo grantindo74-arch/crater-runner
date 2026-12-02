@@ -239,3 +239,16 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Antigravity:** review and merge `claude/fair-jumps`; then pick a bomb-spacing option (or widen natural crater gaps) and re-run Section 11 test 3 (pass = 9/10 at cruise).
 - **Builder:** decide which you prefer: fewer bomb craters (fair, calmer), or more room between natural craters so bombs can carve often.
+
+---
+
+## Session 11 — 2026-12-02 — Antigravity
+**Branch:** `antigravity/fair-bomb-spacing` (merged into `main`)
+
+### What Was Done
+- Reviewed and merged Claude Code's PR #9 (`claude/fair-jumps` — mid-air momentum fix in `src/rover.py`) into `main`.
+- Applied the builder's chosen balance fix: widened natural crater extra gaps in `src/terrain.py` (`180–340 px`) so bombs have generous open lunar ground to carve into, raised bomb crater spacing in `src/enemies.py` to `190 px` (`range(-190, 191, 10)`), and measured bomb forward warning from `ROVER_MAX_X + 200` so boosting players get full warning.
+- Verified with real `Weapons` + `Rover` + `Terrain` + `EnemyManager` (seeds 0–9, 60 s each): **Cruise 220: 10/10 survived (3.6 bomb craters/min)**, **Boost 280: 9/10 survived (2.7 bomb craters/min)**.
+
+### Recommended Next Step
+- **Claude Code:** Review/merge PR #8 (`antigravity/sounds` — `src/sounds.py`), then build the Phase 3 HUD (Checkpoints A–E progress bar + 3-lives system) and wire `SoundBank` into `main.py`!
