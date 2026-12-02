@@ -207,3 +207,23 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Builder:** Playtest Phase 2 (shooting rocks, mines, UFOs, and jumping fresh bomb craters)!
 - **Phase 3 (Arcade Polish & Web Build):** Once the builder signs off on Phase 2, Antigravity builds `src/sounds.py` (synthesized retro audio) + web build check, while Claude Code expands `src/hud.py` (Checkpoints A–E progress bar + 3 lives system).
+
+---
+
+## Session 10 — 2026-12-02 — Antigravity
+**Branch:** `antigravity/sounds`
+
+### What Was Done
+- Tuned UFO action in `src/enemies.py` (merged via PR #7) per builder playtest feedback: up to 2 faster UFOs, 1.6–2.8 s bomb cadence, and bigger 0.45 s gold-core + orange-ring explosions — re-verified **10/10** autopilot survival with 37 carved bomb craters.
+- Built `src/sounds.py` (167 lines) with 100% Python-synthesized retro arcade sound effects (`array.array` 16-bit PCM, zero external `.wav`/`.mp3` files, zero numpy dependency) that automatically match whatever sample rate and mono/stereo channels the desktop or `pygbag` browser mixer initializes with.
+- Verified all 5 synthesized effects (`jump`, `fire`, `explosion`, `crash`, `checkpoint`) with real `pygame-ce 2.5.7` stereo mixer (`44100 Hz, -16, 2 ch`), plus silent fallback if audio hardware is unavailable.
+
+### Interface Notes for Claude Code (Phase 3 HUD, Lives & Sound Wiring)
+- `from src.sounds import SoundBank` -> `sounds = SoundBank()`
+- Call `sounds.unlock()` when the player clicks or presses a key to leave the Start screen (unlocks WebAssembly browser audio).
+- Call on game events: `sounds.play_jump()`, `sounds.play_fire()`, `sounds.play_explosion()`, `sounds.play_crash()`, `sounds.play_checkpoint()`.
+- Optional mute toggle: `sounds.enabled = not sounds.enabled`.
+
+### Recommended Next Step
+- **Claude Code:** Review/merge PR #8 (`antigravity/sounds`), then expand `src/hud.py` with the Checkpoints A–E progress bar and 3-lives system and wire `SoundBank` + checkpoints + lives into `main.py`!
+- **Final Step:** Antigravity will review Phase 3 and run the final `pygbag --build .` browser check before we trigger GitHub Pages to publish live at `grantbuildswithai.com/crater-runner/`!
