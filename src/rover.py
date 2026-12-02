@@ -55,16 +55,17 @@ class Rover:
             offset = first_offset + wheel_number * settings.ROVER_WHEEL_SPACING
             self.wheels.append(Wheel(offset))
 
+    def any_wheel_on_ground(self):
+        """True if at least one wheel is touching the ground."""
+        for wheel in self.wheels:
+            if wheel.is_touching_ground:
+                return True
+        return False
+
     def jump(self):
         """Launch the rover upward, but only if at least one wheel is on the ground
         (so you can't jump again in mid-air)."""
-        if self.is_crashed:
-            return
-        any_wheel_on_ground = False
-        for wheel in self.wheels:
-            if wheel.is_touching_ground:
-                any_wheel_on_ground = True
-        if not any_wheel_on_ground:
+        if self.is_crashed or not self.any_wheel_on_ground():
             return
         # Give every wheel the same upward speed so the rover rises as one piece.
         for wheel in self.wheels:
@@ -76,7 +77,11 @@ class Rover:
         if self.is_crashed:
             return  # A crashed rover stays put; main.py decides what happens next.
         self.time_alive += time_step
-        self.slide_toward_target_position(time_step, scroll_speed)
+        # Only slide left/right while a wheel is on the ground. Sliding back in mid-air
+        # would steal speed from the jump (e.g. 220 scroll - 90 slide = 130 over the ground)
+        # and make the rover fall short of the far side of a crater.
+        if self.any_wheel_on_ground():
+            self.slide_toward_target_position(time_step, scroll_speed)
 
         # Wheels turn by (distance travelled / wheel radius) radians.
         # That's the rule that makes a rolling wheel look like it grips the ground.
