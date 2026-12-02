@@ -101,6 +101,10 @@ ROVER_BOUNCE_MIN_SPEED = 120.0 # Landings slower than this just settle without b
 # makes the rover jump higher (in Pygame, negative Y points upward).
 GRAVITY = 1250.0              # Downward pull in pixels per second squared
 ROVER_JUMP_VELOCITY = -470.0  # Initial upward speed when pressing Up / W
+# Jump buffer: a jump pressed while the wheels are still bouncing from a landing is
+# remembered this long and happens the moment a wheel touches down. Short enough
+# that it can never turn into a mid-air double jump.
+JUMP_BUFFER_SECONDS = 0.2
 ROVER_STARTING_LIVES = 3      # Number of rover lives at the start of a game
 
 # =============================================================================
