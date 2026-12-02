@@ -2,9 +2,10 @@
 
 This file sits in the project root (required by `pygbag` for web builds) and
 ties all of the game's parts together:
-  - Owns the current `scroll_speed` and reads player controls (Arrow keys, WASD,
-    and mouse click / touch fallback).
+  - Owns the current `scroll_speed` and `score`, and reads player controls
+    (Arrow keys, WASD, Space, and mouse click / touch fallback).
   - Switches cleanly between three game states: START -> PLAYING -> GAME_OVER.
+  - Checks whether the rover touched a rock, mine or bomb (a crash).
   - Runs an async 60 FPS loop with `await asyncio.sleep(0)` every frame so the
     game runs smoothly both on desktop and in a web browser.
 """
@@ -14,8 +15,11 @@ import sys
 import pygame
 
 from src import settings
+from src import hud
+from src.enemies import EnemyManager
 from src.rover import Rover
 from src.terrain import Terrain
+from src.weapons import Weapons
 
 # Simple plain-English names for the three screens of the game.
 STATE_START = "start"
@@ -23,10 +27,12 @@ STATE_PLAYING = "playing"
 STATE_GAME_OVER = "game_over"
 
 
-def start_new_run(rover):
-    """Create fresh terrain, reset the rover, and return starting values for a new run."""
+def start_new_run(rover, enemies, weapons):
+    """Reset everything for a fresh run. Returns new terrain, speed, state and score."""
     rover.reset()
-    return Terrain(), settings.SCROLL_SPEED_NORMAL, STATE_PLAYING
+    enemies.reset()
+    weapons.reset()
+    return Terrain(), settings.SCROLL_SPEED_NORMAL, STATE_PLAYING, 0
 
 
 def update_scroll_speed(current_speed, time_step, pressed_keys):
@@ -56,50 +62,10 @@ def update_scroll_speed(current_speed, time_step, pressed_keys):
     return current_speed - max_change
 
 
-def draw_top_bar(screen, font, distance_traveled, scroll_speed):
-    """Draw a simple Phase 1 status bar showing distance and current speed."""
-    bar_rect = pygame.Rect(0, 0, settings.SCREEN_WIDTH, settings.HUD_BAR_HEIGHT)
-    pygame.draw.rect(screen, settings.COLOR_HUD_PANEL, bar_rect)
-    pygame.draw.line(
-        screen,
-        settings.COLOR_MOUNTAIN_OUTLINE,
-        (0, settings.HUD_BAR_HEIGHT),
-        (settings.SCREEN_WIDTH, settings.HUD_BAR_HEIGHT),
-        2,
-    )
-
-    distance_meters = int(distance_traveled / 10)
-    left_label = font.render(f"DISTANCE: {distance_meters}m", True, settings.COLOR_HUD_TEXT)
-    right_label = font.render(f"SPEED: {int(scroll_speed)}", True, settings.COLOR_HUD_ACCENT)
-    screen.blit(left_label, (16, 13))
-    screen.blit(right_label, (settings.SCREEN_WIDTH - right_label.get_width() - 16, 13))
-
-
-def draw_centered_overlay(screen, title_font, body_font, title_text, lines):
-    """Draw a semi-transparent retro arcade message box in the center of the screen."""
-    box_width = 560
-    box_height = 170
-    box_left = (settings.SCREEN_WIDTH - box_width) // 2
-    box_top = (settings.SCREEN_HEIGHT - box_height) // 2 - 15
-
-    # Use a separate alpha surface so the lunar world still peeks through behind the box.
-    overlay = pygame.Surface((box_width, box_height), pygame.SRCALPHA)
-    overlay.fill((12, 14, 30, 210))
-    screen.blit(overlay, (box_left, box_top))
-
-    border_rect = pygame.Rect(box_left, box_top, box_width, box_height)
-    pygame.draw.rect(screen, settings.COLOR_HUD_ACCENT, border_rect, 2, border_radius=8)
-
-    title_surface = title_font.render(title_text, True, settings.COLOR_HUD_ACCENT)
-    title_x = (settings.SCREEN_WIDTH - title_surface.get_width()) // 2
-    screen.blit(title_surface, (title_x, box_top + 22))
-
-    line_y = box_top + 78
-    for line_text in lines:
-        line_surface = body_font.render(line_text, True, settings.COLOR_HUD_TEXT)
-        line_x = (settings.SCREEN_WIDTH - line_surface.get_width()) // 2
-        screen.blit(line_surface, (line_x, line_y))
-        line_y += 30
+def rover_hit_a_hazard(rover, enemies):
+    """True if the rover's hitbox overlaps any rock, mine or falling bomb.
+    collidelist() returns the index of the first overlapping rect, or -1 for none."""
+    return rover.get_rect().collidelist(enemies.get_rover_hazards()) != -1
 
 
 async def main():
@@ -116,7 +82,10 @@ async def main():
 
     terrain = Terrain()
     rover = Rover()
+    enemies = EnemyManager()
+    weapons = Weapons()
     scroll_speed = settings.SCROLL_SPEED_NORMAL
+    score = 0
     game_state = STATE_START
     game_over_timer = 0.0
     is_running = True
@@ -142,9 +111,13 @@ async def main():
                 elif game_state == STATE_PLAYING:
                     if event.key in (pygame.K_UP, pygame.K_w):
                         rover.jump()
+                    elif event.key == pygame.K_SPACE:
+                        # Fire on the key press itself too, so a very quick tap between
+                        # two frames still counts (holding Space is handled below).
+                        weapons.fire(rover)
                 elif game_state == STATE_GAME_OVER and can_restart:
                     if event.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_UP, pygame.K_w):
-                        terrain, scroll_speed, game_state = start_new_run(rover)
+                        terrain, scroll_speed, game_state, score = start_new_run(rover, enemies, weapons)
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 # Mouse click / touch fallback: start, jump, or restart.
@@ -153,46 +126,46 @@ async def main():
                 elif game_state == STATE_PLAYING:
                     rover.jump()
                 elif game_state == STATE_GAME_OVER and can_restart:
-                    terrain, scroll_speed, game_state = start_new_run(rover)
+                    terrain, scroll_speed, game_state, score = start_new_run(rover, enemies, weapons)
 
         if game_state == STATE_PLAYING:
             pressed_keys = pygame.key.get_pressed()
             scroll_speed = update_scroll_speed(scroll_speed, time_step, pressed_keys)
+            # Holding Space keeps firing; the weapons' cooldown limits how fast.
+            if pressed_keys[pygame.K_SPACE]:
+                weapons.fire(rover)
+
             terrain.update(time_step, scroll_speed)
             rover.update(time_step, scroll_speed, terrain)
+            enemies.update(time_step, scroll_speed, terrain)
+            # Weapons go before the crash check, so a last-moment shot still saves you.
+            score += weapons.update(time_step, enemies)
+
+            if not rover.is_crashed and rover_hit_a_hazard(rover, enemies):
+                rover.is_crashed = True
             if rover.is_crashed:
                 game_state = STATE_GAME_OVER
                 game_over_timer = 0.0
 
-        # Draw every frame from back to front: terrain -> rover -> top bar -> overlays.
+        # Draw every frame from back to front: world -> enemies -> rover -> shots -> HUD.
         terrain.draw(screen)
+        enemies.draw(screen)
         rover.draw(screen)
-        draw_top_bar(screen, hud_font, terrain.distance_traveled, scroll_speed)
+        weapons.draw(screen)
+        hud.draw_top_bar(screen, hud_font, score, terrain.distance_traveled, scroll_speed)
 
         if game_state == STATE_START:
-            draw_centered_overlay(
-                screen,
-                title_font,
-                body_font,
-                "CRATER RUNNER",
-                [
-                    "Click or Press Any Key to Start",
-                    "A/D or Left/Right: Brake & Boost   |   W/Up or Click: Jump",
-                ],
-            )
+            hud.draw_centered_overlay(screen, title_font, body_font, "CRATER RUNNER", [
+                "Click or Press Any Key to Start",
+                "A/D: Brake & Boost  |  W/Up or Click: Jump  |  Space: Fire",
+            ])
         elif game_state == STATE_GAME_OVER:
             distance_meters = int(terrain.distance_traveled / 10)
             prompt_line = "Click or Press Space / Enter to Drive Again" if can_restart else "..."
-            draw_centered_overlay(
-                screen,
-                title_font,
-                body_font,
-                "ROVER CRASHED!",
-                [
-                    f"Distance Traveled: {distance_meters}m",
-                    prompt_line,
-                ],
-            )
+            hud.draw_centered_overlay(screen, title_font, body_font, "ROVER CRASHED!", [
+                f"Score: {score}   |   Distance: {distance_meters}m",
+                prompt_line,
+            ])
 
         pygame.display.flip()
 

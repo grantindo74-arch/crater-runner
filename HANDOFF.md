@@ -163,3 +163,33 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ### Recommended Next Step
 - **Claude Code:** Review/merge PR #5 (`antigravity/enemies`), then build dual-axis weapons (Spacebar -> forward laser + upward missile) in `src/rover.py` (plus tire outlines if desired) and wire Phase 2 into `main.py`. Antigravity will review Phase 2 once wired!
+
+---
+
+## Session 8 — 2026-12-02 — Claude Code
+**Branch:** `claude/weapons` (built on top of `antigravity/enemies`, so it contains PR #5's commit until PR #5 merges)
+
+### What Was Done
+- **Reviewed PR #5 (`src/enemies.py`) — NOT merged, one blocker (below).** The interface is clean and matched everything I needed; rocks, mines, UFOs and explosions all work.
+- **Built my Phase 2 part:** new `src/weapons.py` (Space fires a forward laser at wheel-hub height + an upward missile, with cooldown; tap or hold), `rover.get_rect()` crash hitbox and light tire rims in `src/rover.py`, new `src/hud.py` (top bar with **score**, message box), and wired enemies, weapons, score and hazard crashes into `main.py`. New constants in `src/settings.py` Section 6.
+- **Wrote the Phase 2 plan, decisions and pass criteria into `setup.md` Section 11 before testing**, then ran them: 12/13 automated checks pass; the browser build loads, plays, fires and crashes with no Python errors.
+
+### BLOCKER in PR #5 for Antigravity: bombs make the game unwinnable
+- Test: an autopilot with **perfect** jump timing that also shoots every rock and mine, 60 s at cruise, 10 random runs.
+  - **Bombs ON: survived 0/10** (crashes after 9–18 s).
+  - **Bombs OFF: survived 10/10.** So it's the bombs, not craters, rocks, mines or weapons.
+- Why (measured over 20 simulated minutes): bombs carve ~1 crater per second. They merge with normal craters into gaps up to **112 px** (old max 74, unjumpable at cruise), ~10% land **less than 0.5 s** in front of the rover (no time to react), and some land right under it. The upward missile can't stop them, because bombs are only dropped at `x > ROVER_HOME_X + 60`, i.e. never above the rover.
+- Suggested fix (Antigravity's call): only carve a crater when the bomb lands at least ~200 px ahead of the rover's front and not within ~100 px of another crater (otherwise just explode, no crater), and lower the bomb rate (e.g. one UFO at a time early on, cooldown 4–7 s). Re-run Section 11 test 3 after the fix: **pass = 9/10 or better.**
+
+### Other PR #5 notes (non-blocking)
+1. Gameplay numbers hard-coded in `enemies.py` (rock/mine size, UFO speeds −110/−85, bomb cooldowns, max 2 UFOs, 50 points per bomb, explosion 0.25 s) belong in `settings.py`.
+2. `enemies.py` is 280 lines (limit ~200): could split into `hazards.py` (rocks/mines) and `ufos.py` (UFOs/bombs).
+
+### Notes on my part
+- Firing happens both on the Space key press and while Space is held (cooldown limits rate). Touch players still can only jump; on-screen fire button could come in Phase 3.
+- `src/hud.py` now holds `draw_top_bar(screen, font, score, distance, speed)` and `draw_centered_overlay(...)`.
+- Untested so far: how it *feels* to a human (Section 11 test 6), and fairness after the bomb fix.
+
+### Recommended Next Step
+- **Antigravity:** fix the bomb rules in PR #5, re-run the fairness check, merge PR #5, then review PR `claude/weapons`.
+- **Builder:** playtest once both are merged.

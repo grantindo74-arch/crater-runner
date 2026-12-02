@@ -142,17 +142,30 @@ class Rover:
         bottom_of_wheel = wheel.center_y + settings.ROVER_WHEEL_RADIUS
         return bottom_of_wheel > settings.GROUND_BASE_Y + settings.CRATER_CRASH_DEPTH
 
+    def get_deck_bottom(self):
+        """The chassis rides on the wheels: its bottom sits ROVER_RIDE_HEIGHT above
+        the average height of all the wheel centers."""
+        total_y = 0.0
+        for wheel in self.wheels:
+            total_y += wheel.center_y
+        return total_y / len(self.wheels) - settings.ROVER_RIDE_HEIGHT
+
+    def get_rect(self):
+        """The rover's crash hitbox: from the top of the cabin dome down to the lowest
+        tire, shrunk by ROVER_HITBOX_INSET on every side so a light graze doesn't count."""
+        lowest_tire = 0.0
+        for wheel in self.wheels:
+            lowest_tire = max(lowest_tire, wheel.center_y + settings.ROVER_WHEEL_RADIUS)
+        top = self.get_deck_bottom() - settings.ROVER_BODY_HEIGHT
+        inset = settings.ROVER_HITBOX_INSET
+        left = self.screen_x - settings.ROVER_BODY_WIDTH / 2 + inset
+        return pygame.Rect(int(left), int(top + inset), settings.ROVER_BODY_WIDTH - 2 * inset, int(lowest_tire - top - 2 * inset))
+
     # ------------------------------------------------------------------ drawing
 
     def draw(self, screen):
         """Draw the rover: wheels first, then struts, deck, cabin dome, cargo pod and antenna."""
-        # The chassis rides on the wheels: its bottom sits ROVER_RIDE_HEIGHT above
-        # the average height of all the wheel centers.
-        total_y = 0.0
-        for wheel in self.wheels:
-            total_y += wheel.center_y
-        average_wheel_y = total_y / len(self.wheels)
-        deck_bottom = average_wheel_y - settings.ROVER_RIDE_HEIGHT
+        deck_bottom = self.get_deck_bottom()
         deck_height = settings.ROVER_BODY_HEIGHT // 2
         deck_left = self.screen_x - settings.ROVER_BODY_WIDTH / 2
         body_color = settings.COLOR_ROVER_BODY
@@ -195,6 +208,8 @@ class Rover:
         """A tire, a hubcap, and two spokes that turn as the rover rolls."""
         radius = settings.ROVER_WHEEL_RADIUS
         pygame.draw.circle(screen, settings.COLOR_ROVER_WHEEL, center, radius)
+        # A thin light rim so the dark tires stand out against the dark mountains.
+        pygame.draw.circle(screen, settings.COLOR_ROVER_HUBCAP, center, radius, 1)
         pygame.draw.circle(screen, settings.COLOR_ROVER_HUBCAP, center, radius // 3)
         # Each spoke runs through the center at the current spin angle.
         # cos and sin turn an angle into an (x, y) direction.
