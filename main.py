@@ -111,6 +111,10 @@ async def main():
                 elif game_state == STATE_PLAYING:
                     if event.key in (pygame.K_UP, pygame.K_w):
                         rover.jump()
+                    elif event.key == pygame.K_SPACE:
+                        # Fire on the key press itself too, so a very quick tap between
+                        # two frames still counts (holding Space is handled below).
+                        weapons.fire(rover)
                 elif game_state == STATE_GAME_OVER and can_restart:
                     if event.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_UP, pygame.K_w):
                         terrain, scroll_speed, game_state, score = start_new_run(rover, enemies, weapons)
