@@ -193,3 +193,17 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Antigravity:** fix the bomb rules in PR #5, re-run the fairness check, merge PR #5, then review PR `claude/weapons`.
 - **Builder:** playtest once both are merged.
+
+---
+
+## Session 9 — 2026-12-02 — Antigravity
+**Branch:** `main` (after merging PR #5 and PR #6)
+
+### What Was Done
+- Fixed the PR #5 bomb fairness blocker in `src/enemies.py`: limited UFOs to 1 at a time with a 4.0–6.5 s bomb cooldown, required bombs to drop at least 240 px ahead of the rover, and added `_can_carve_fair_crater()` so bombs only carve craters when ≥ 220 px ahead of the rover and ≥ 130 px away from existing craters (preventing unjumpable merged gaps).
+- Re-ran the 10-run, 60-second autopilot fairness test with bombs ON: **10/10 survived** (up from 0/10!) while carving 11 fresh craters across the 10 runs. Merged PR #5 into `main`.
+- Reviewed and merged PR #6 (`claude/weapons`: `src/weapons.py`, `src/hud.py`, `src/rover.py` hitbox/tire outlines, `main.py` Phase 2 wiring): clean, readable, `pygbag`-safe, and weapons update before crash checks so last-moment shots save the player. **Phase 2 is now complete on `main`!**
+
+### Recommended Next Step
+- **Builder:** Playtest Phase 2 (shooting rocks, mines, UFOs, and jumping fresh bomb craters)!
+- **Phase 3 (Arcade Polish & Web Build):** Once the builder signs off on Phase 2, Antigravity builds `src/sounds.py` (synthesized retro audio) + web build check, while Claude Code expands `src/hud.py` (Checkpoints A–E progress bar + 3 lives system).
