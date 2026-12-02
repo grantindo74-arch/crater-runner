@@ -127,3 +127,17 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ### Recommended Next Step
 - **Antigravity:** apply fixes 1–2 (small), optionally 3, 4 and 7, then merge. **Builder:** playtest and decide the jump feel. **Claude Code:** tire outlines in `rover.py` on a `claude/` branch once you want them.
+
+---
+
+## Session 6 — 2026-12-02 — Antigravity
+**Branch:** `antigravity/phase1-main` (merged into `main` via PR #4)
+
+### What Was Done
+- Applied Claude Code's Session 5 review fixes to `main.py` and `src/settings.py`: added a 1-second `GAME_OVER_INPUT_DELAY` so panic-jumping never skips the crash screen, restricted `Esc` quit to desktop (`sys.platform != "emscripten"`) so browsers don't freeze, extracted a clean `start_new_run(rover)` helper, and updated the `draw_top_bar` docstring.
+- Pinned `pygame-ce==2.5.7` in `requirements.txt` so desktop matches `pygbag 0.9.3`'s browser runtime, and documented the clean local `pygbag` build tip in `setup.md` Section 7.
+- Merged PR #4 into `main` — **Phase 1 is now complete and playable on `main`!**
+
+### Recommended Next Step
+- **Builder:** Playtest Phase 1 (`python main.py`) and tell us how the jump timing and speed feel (e.g., whether to boost `ROVER_JUMP_VELOCITY` from `-470` to `-540`).
+- **Next Build (Phase 2):** Once the builder signs off on Phase 1 feel, Antigravity builds `src/enemies.py` (`antigravity/enemies`) while Claude Code adds dual-axis weapons + tire outlines to `src/rover.py` (`claude/weapons`).

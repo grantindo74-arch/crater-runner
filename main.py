@@ -10,6 +10,7 @@ ties all of the game's parts together:
 """
 
 import asyncio
+import sys
 import pygame
 
 from src import settings
@@ -20,6 +21,12 @@ from src.terrain import Terrain
 STATE_START = "start"
 STATE_PLAYING = "playing"
 STATE_GAME_OVER = "game_over"
+
+
+def start_new_run(rover):
+    """Create fresh terrain, reset the rover, and return starting values for a new run."""
+    rover.reset()
+    return Terrain(), settings.SCROLL_SPEED_NORMAL, STATE_PLAYING
 
 
 def update_scroll_speed(current_speed, time_step, pressed_keys):
@@ -50,11 +57,7 @@ def update_scroll_speed(current_speed, time_step, pressed_keys):
 
 
 def draw_top_bar(screen, font, distance_traveled, scroll_speed):
-    """Draw a simple Phase 1 status bar at the top of the screen.
-
-    In Phase 3, `src/hud.py` will expand this bar with score, Checkpoints A-E,
-    and remaining lives.
-    """
+    """Draw a simple Phase 1 status bar showing distance and current speed."""
     bar_rect = pygame.Rect(0, 0, settings.SCREEN_WIDTH, settings.HUD_BAR_HEIGHT)
     pygame.draw.rect(screen, settings.COLOR_HUD_PANEL, bar_rect)
     pygame.draw.line(
@@ -115,30 +118,33 @@ async def main():
     rover = Rover()
     scroll_speed = settings.SCROLL_SPEED_NORMAL
     game_state = STATE_START
+    game_over_timer = 0.0
     is_running = True
 
     while is_running:
         # Cap time_step at 0.05s so a brief browser lag spike never breaks physics.
         time_step = min(clock.tick(settings.FRAMES_PER_SECOND) / 1000.0, 0.05)
 
+        if game_state == STATE_GAME_OVER:
+            game_over_timer += time_step
+        can_restart = game_over_timer >= settings.GAME_OVER_INPUT_DELAY
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 is_running = False
 
             elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
+                # Only allow Esc to close the window on desktop (in a browser it would freeze the canvas).
+                if event.key == pygame.K_ESCAPE and sys.platform != "emscripten":
                     is_running = False
                 elif game_state == STATE_START:
                     game_state = STATE_PLAYING
                 elif game_state == STATE_PLAYING:
                     if event.key in (pygame.K_UP, pygame.K_w):
                         rover.jump()
-                elif game_state == STATE_GAME_OVER:
+                elif game_state == STATE_GAME_OVER and can_restart:
                     if event.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_UP, pygame.K_w):
-                        terrain = Terrain()
-                        rover.reset()
-                        scroll_speed = settings.SCROLL_SPEED_NORMAL
-                        game_state = STATE_PLAYING
+                        terrain, scroll_speed, game_state = start_new_run(rover)
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 # Mouse click / touch fallback: start, jump, or restart.
@@ -146,11 +152,8 @@ async def main():
                     game_state = STATE_PLAYING
                 elif game_state == STATE_PLAYING:
                     rover.jump()
-                elif game_state == STATE_GAME_OVER:
-                    terrain = Terrain()
-                    rover.reset()
-                    scroll_speed = settings.SCROLL_SPEED_NORMAL
-                    game_state = STATE_PLAYING
+                elif game_state == STATE_GAME_OVER and can_restart:
+                    terrain, scroll_speed, game_state = start_new_run(rover)
 
         if game_state == STATE_PLAYING:
             pressed_keys = pygame.key.get_pressed()
@@ -159,6 +162,7 @@ async def main():
             rover.update(time_step, scroll_speed, terrain)
             if rover.is_crashed:
                 game_state = STATE_GAME_OVER
+                game_over_timer = 0.0
 
         # Draw every frame from back to front: terrain -> rover -> top bar -> overlays.
         terrain.draw(screen)
@@ -178,6 +182,7 @@ async def main():
             )
         elif game_state == STATE_GAME_OVER:
             distance_meters = int(terrain.distance_traveled / 10)
+            prompt_line = "Click or Press Space / Enter to Drive Again" if can_restart else "..."
             draw_centered_overlay(
                 screen,
                 title_font,
@@ -185,7 +190,7 @@ async def main():
                 "ROVER CRASHED!",
                 [
                     f"Distance Traveled: {distance_meters}m",
-                    "Click or Press Space / Enter to Drive Again",
+                    prompt_line,
                 ],
             )
 

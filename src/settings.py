@@ -13,6 +13,7 @@ GAME_TITLE = "Crater Runner"
 SCREEN_WIDTH = 800   # Width of the game window in pixels (recommended: 800)
 SCREEN_HEIGHT = 450  # Height of the game window in pixels (recommended: 450)
 FRAMES_PER_SECOND = 60  # How many times per second the game updates and draws
+GAME_OVER_INPUT_DELAY = 1.0  # Seconds to pause after crashing before allowing restart
 
 # =============================================================================
 # 2. RETRO ARCADE COLOR PALETTE (Red, Green, Blue values from 0 to 255)
