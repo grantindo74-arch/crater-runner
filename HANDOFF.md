@@ -296,3 +296,18 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Antigravity:** merge PR #8, PR #9, then review/merge `claude/phase3-hud`; apply the builder's bomb-spacing choice.
 - **Builder:** playtest the full game with sound. **Going live on the website needs your explicit OK** (and the domain question from earlier is still open).
+
+---
+
+## Session 12 — 2026-12-02 — Claude Code (verification of PR #11 on top of Phase 3)
+**Branch:** `claude/phase3-hud` (merged `main` in; HANDOFF conflict resolved by keeping both Session 11 entries, mine renamed 11b)
+
+### What Was Done
+- Merged `main` (PR #9 + PR #11) into `claude/phase3-hud` so PR #10 is mergeable again; only `HANDOFF.md` conflicted. Phase 3 checks still **19/19**.
+- Re-ran fairness on the combined code: **cruise 10/10 confirmed** (matches Antigravity). But **boost 280: 2/10, full boost 1/10, mixed 1/10** with my perfect-timing autopilot (Antigravity reported 9/10 at boost; our autopilots differ).
+- Frame-traced the boost crashes: craters come in runs ~225 px apart, a jump lands ~210 px later, and the rover's landing bounce (~0.2 s, my `rover.py`) swallows the immediate re-jump. Jumping earlier doesn't help. A 0.15 s **jump buffer** brings boost to 8/10 and mixed to 8/10. Plan written in `setup.md` Section 13, **waiting for the builder's go-ahead** before building.
+
+### Recommended Next Step
+- **Builder:** OK the jump buffer (Section 13).
+- **Antigravity:** merge PR #8, then PR #10 (now conflict-free). No change needed in your files for this fix.
+
