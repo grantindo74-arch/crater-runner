@@ -83,7 +83,7 @@ class UFO:
         self.screen_y = float(base_y)
         self.horizontal_speed = float(horizontal_speed)
         self.flight_timer = random.uniform(0.0, 6.28)
-        self.bomb_cooldown = random.uniform(1.6, 3.0)
+        self.bomb_cooldown = random.uniform(3.5, 5.5)
 
     def update(self, time_step):
         """Glide across the sky in a gentle wave; return a new Bomb when ready."""
@@ -100,9 +100,9 @@ class UFO:
 
         self.bomb_cooldown -= time_step
         if self.bomb_cooldown <= 0.0:
-            self.bomb_cooldown = random.uniform(2.2, 3.8)
-            # Only drop bombs ahead of the rover's left edge so the player has time to react.
-            if self.screen_x > settings.ROVER_HOME_X + 60:
+            # Only drop bombs well ahead of the rover (> 1s reaction time at cruise).
+            if self.screen_x >= settings.ROVER_HOME_X + 240:
+                self.bomb_cooldown = random.uniform(4.0, 6.5)
                 return Bomb(self.screen_x, self.screen_y + 12)
         return None
 
@@ -193,13 +193,13 @@ class EnemyManager:
                 self.next_hazard_gap = float(settings.ROCK_SPAWN_MIN_SPACING + random.randint(60, 220))
 
     def _update_ufos_and_bombs(self, time_step, terrain):
-        """Patrol UFOs, spawn new saucers up to 2 at once, and carve craters on bomb impact."""
+        """Patrol UFOs (1 at a time) and safely carve craters on bomb impact."""
         self.ufo_spawn_timer -= time_step
-        if self.ufo_spawn_timer <= 0.0 and len(self.ufos) < 2:
+        if self.ufo_spawn_timer <= 0.0 and len(self.ufos) < 1:
             patrol_y = random.randint(settings.UFO_PATROL_MIN_Y, settings.UFO_PATROL_MAX_Y)
             speed = random.choice([-110.0, -85.0])
             self.ufos.append(UFO(settings.SCREEN_WIDTH + 30, patrol_y, speed))
-            self.ufo_spawn_timer = random.uniform(5.0, 8.0)
+            self.ufo_spawn_timer = random.uniform(6.0, 9.0)
 
         for ufo in self.ufos:
             dropped_bomb = ufo.update(time_step)
@@ -211,12 +211,26 @@ class EnemyManager:
             bomb.update(time_step)
             ground_y = terrain.get_ground_height_at(bomb.screen_x)
             if bomb.screen_y >= ground_y:
-                # Bomb hit the moon! Carve a brand-new crater into the terrain ahead.
-                terrain.carve_crater_at(bomb.screen_x, settings.BOMB_CRATER_WIDTH)
+                # Only carve a crater if it is far enough ahead of the rover AND
+                # won't merge into an existing crater to form an unjumpable gap.
+                if self._can_carve_fair_crater(bomb.screen_x, terrain):
+                    terrain.carve_crater_at(bomb.screen_x, settings.BOMB_CRATER_WIDTH)
                 self._spawn_explosion(bomb.screen_x, ground_y)
             else:
                 kept_bombs.append(bomb)
         self.bombs = kept_bombs
+
+    def _can_carve_fair_crater(self, impact_x, terrain):
+        """Return True if carving a crater at impact_x leaves a fair, jumpable gap."""
+        # Require at least 220 px ahead of the rover (~1 full second at cruise speed).
+        if impact_x < settings.ROVER_HOME_X + 220:
+            return False
+        # Stay at least 130 px away from any existing crater so craters never merge
+        # into an unjumpable mega-gap or force impossible back-to-back jumps.
+        for offset in range(-130, 131, 20):
+            if terrain.is_point_in_crater(impact_x + offset):
+                return False
+        return True
 
     def _update_explosions(self, time_step):
         """Count down short visual explosion rings and remove finished ones."""
