@@ -130,8 +130,14 @@ UFO_BOMB_SPEED = 240.0        # Downward falling speed of UFO bombs
 # =============================================================================
 # 8. CHECKPOINTS & SCORING (Phase 3)
 # =============================================================================
-CHECKPOINT_LABELS = ("A", "B", "C", "D", "E")  # Five sector milestones
-DISTANCE_PER_CHECKPOINT = 1800  # Pixels of scrolling to reach each checkpoint
+# Five named places along the route. After the last one the list repeats as Lap 2, Lap 3...
+CHECKPOINT_NAMES = ("Basalt Ridge", "Dust Basin", "Echo Rille", "Glass Flats", "Beacon Rim")
+DISTANCE_PER_CHECKPOINT = 1800  # Pixels of scrolling to reach each checkpoint (~8 s at cruise)
+CHECKPOINT_BANNER_SECONDS = 2.0 # How long the "CHECKPOINT REACHED" banner stays on screen
+
+# Lives: after a crash, the game pauses this long, then the rover respawns on clear ground.
+RESPAWN_DELAY = 1.5             # Seconds between losing a life and driving again
+RESPAWN_CLEAR_DISTANCE = 560    # Pixels of ground (from the left edge) cleared of craters on respawn (~1.5 s of safe driving)
 POINTS_PER_ROCK = 100           # Score earned for blasting a surface rock
 POINTS_PER_MINE = 150           # Score earned for destroying a ground mine
 POINTS_PER_UFO = 300            # Score earned for shooting down a UFO

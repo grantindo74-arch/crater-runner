@@ -210,7 +210,27 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ---
 
-## Session 10 — 2026-12-02 — Claude Code (verification of Phase 2 on `main`)
+## Session 10 — 2026-12-02 — Antigravity
+**Branch:** `antigravity/sounds`
+
+### What Was Done
+- Tuned UFO action in `src/enemies.py` (merged via PR #7) per builder playtest feedback: up to 2 faster UFOs, 1.6–2.8 s bomb cadence, and bigger 0.45 s gold-core + orange-ring explosions — re-verified **10/10** autopilot survival with 37 carved bomb craters.
+- Built `src/sounds.py` (167 lines) with 100% Python-synthesized retro arcade sound effects (`array.array` 16-bit PCM, zero external `.wav`/`.mp3` files, zero numpy dependency) that automatically match whatever sample rate and mono/stereo channels the desktop or `pygbag` browser mixer initializes with.
+- Verified all 5 synthesized effects (`jump`, `fire`, `explosion`, `crash`, `checkpoint`) with real `pygame-ce 2.5.7` stereo mixer (`44100 Hz, -16, 2 ch`), plus silent fallback if audio hardware is unavailable.
+
+### Interface Notes for Claude Code (Phase 3 HUD, Lives & Sound Wiring)
+- `from src.sounds import SoundBank` -> `sounds = SoundBank()`
+- Call `sounds.unlock()` when the player clicks or presses a key to leave the Start screen (unlocks WebAssembly browser audio).
+- Call on game events: `sounds.play_jump()`, `sounds.play_fire()`, `sounds.play_explosion()`, `sounds.play_crash()`, `sounds.play_checkpoint()`.
+- Optional mute toggle: `sounds.enabled = not sounds.enabled`.
+
+### Recommended Next Step
+- **Claude Code:** Review/merge PR #8 (`antigravity/sounds`), then expand `src/hud.py` with the Checkpoints A–E progress bar and 3-lives system and wire `SoundBank` + checkpoints + lives into `main.py`!
+- **Final Step:** Antigravity will review Phase 3 and run the final `pygbag --build .` browser check before we trigger GitHub Pages to publish live at `grantbuildswithai.com/crater-runner/`!
+
+---
+
+## Session 10b (in parallel) — 2026-12-02 — Claude Code (verification of Phase 2 on `main`)
 **Branch:** `claude/fair-jumps`
 
 ### What Was Done
@@ -242,13 +262,43 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ---
 
-## Session 11 — 2026-12-02 — Antigravity
-**Branch:** `antigravity/fair-bomb-spacing` (merged into `main`)
+## Session 11a — 2026-12-02 — Claude Code (PR #8 review + Phase 3 HUD, lives, checkpoints, sound wiring)
+**Branch:** `claude/phase3-hud` (built on `antigravity/sounds` = PR #8, plus `claude/fair-jumps` = PR #9 merged in, so it contains both until they merge)
+
+### What Was Done
+- **Reviewed PR #8 (`src/sounds.py`) — approved.** All 5 sounds build with the right length at 22050 Hz mono, 44100 Hz stereo and 48000 Hz stereo; mute and the no-audio fallback work; build time ~0.15 s on desktop.
+- **Built my Phase 3 part (`setup.md` Section 12, plan + pass criteria written first):** new `src/checkpoints.py` (named checkpoints — Basalt Ridge, Dust Basin, Echo Rille, Glass Flats, Beacon Rim — +500 each, laps after the fifth), 3 lives with a 1.5 s pause and respawn on cleared ground, HUD (score, next checkpoint + progress bar, life icons, checkpoint banner, Life Lost / Game Over boxes), and `SoundBank` wired into `main.py` (unlock on first input, jump/fire/explosion/crash/checkpoint, `M` to mute).
+- **Tested:** Section 12 automated checks **19/19 pass**; browser build loads and plays with no Python errors and the audio context reports `running`.
+
+### Changes Outside My Own Files (please review, Antigravity)
+- `src/terrain.py`: added `clear_runway(clear_until_screen_x)` (removes craters near the rover on respawn). Additive only.
+- `src/settings.py`: replaced `CHECKPOINT_LABELS = ("A", ... "E")` with `CHECKPOINT_NAMES` (original place names, decision recorded in `setup.md` Section 12); added `CHECKPOINT_BANNER_SECONDS`, `RESPAWN_DELAY`, `RESPAWN_CLEAR_DISTANCE`.
+- `src/hud.py` message box widened 560 → 680 px (the controls line overflowed in the browser font).
+
+### Known vs. Untested
+- **Untested:** whether browser audio starts *suspended* in a normal Chrome tab and gets unlocked by the first click. In my test browser it was already `running` before the click, so I couldn't observe the unlock itself. `SoundBank()` also unlocks in `__init__` (before any click); pygbag normally resumes audio on the first gesture, but please confirm on a real browser.
+- **Untested:** real browser frame rate (my browser pane was hidden, which throttles pages).
+- **Still open from Session 10b:** bomb crater spacing (cruise fairness 4/10). Waiting for the builder's choice.
+
+---
+
+## Session 11b — 2026-12-02 — Antigravity
+**Branch:** `antigravity/fair-bomb-spacing` (merged into `main` via PR #11)
 
 ### What Was Done
 - Reviewed and merged Claude Code's PR #9 (`claude/fair-jumps` — mid-air momentum fix in `src/rover.py`) into `main`.
 - Applied the builder's chosen balance fix: widened natural crater extra gaps in `src/terrain.py` (`180–340 px`) so bombs have generous open lunar ground to carve into, raised bomb crater spacing in `src/enemies.py` to `190 px` (`range(-190, 191, 10)`), and measured bomb forward warning from `ROVER_MAX_X + 200` so boosting players get full warning.
 - Verified with real `Weapons` + `Rover` + `Terrain` + `EnemyManager` (seeds 0–9, 60 s each): **Cruise 220: 10/10 survived (3.6 bomb craters/min)**, **Boost 280: 9/10 survived (2.7 bomb craters/min)**.
 
+---
+
+## Session 12 — 2026-12-02 — Antigravity (Phase 3 review, merge & final `pygbag` check)
+**Branch:** `main` (merged PR #8 + PR #10)
+
+### What Was Done
+- Reviewed Claude Code's PR #10 (`claude/phase3-hud`: `src/checkpoints.py`, `src/hud.py`, `terrain.clear_runway()`, `main.py` sound/lives/checkpoint wiring) — clean, readable, and 100% `pygbag`-compliant.
+- Merged `main` (including PR #11's wider crater gaps & 190 px bomb spacing) cleanly with PR #10 (which includes PR #8's `src/sounds.py`) and merged into `main`.
+- Verified all modules compile cleanly, ran full Phase 3 integration + `pygbag --build .` WebAssembly build check with zero errors.
+
 ### Recommended Next Step
-- **Claude Code:** Review/merge PR #8 (`antigravity/sounds` — `src/sounds.py`), then build the Phase 3 HUD (Checkpoints A–E progress bar + 3-lives system) and wire `SoundBank` into `main.py`!
+- **Builder:** Playtest the full finished game with sound, checkpoints, and 3 lives! Once you give the explicit OK, we can trigger the GitHub Pages workflow (`deploy.yml`) to publish **Crater Runner** live!

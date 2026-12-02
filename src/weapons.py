@@ -55,9 +55,10 @@ class Weapons:
         self.cooldown_left = 0.0  # Seconds until the rover may fire again
 
     def fire(self, rover):
-        """Launch one laser and one missile together, unless still cooling down."""
+        """Launch one laser and one missile together, unless still cooling down.
+        Returns True if a shot was actually fired (so main.py knows when to play a sound)."""
         if self.cooldown_left > 0.0 or rover.is_crashed:
-            return
+            return False
         self.cooldown_left = settings.FIRE_COOLDOWN_SECONDS
 
         # Laser: from the rover's front bumper, at the height of the front wheel's hub.
@@ -71,6 +72,7 @@ class Weapons:
         missile_start_x = rover.screen_x + settings.ROVER_BODY_WIDTH * 0.2
         self.missiles.append(Shot(missile_start_x, rover_top, 0.0, -settings.MISSILE_SPEED,
                                   settings.MISSILE_WIDTH, settings.MISSILE_LENGTH))
+        return True
 
     def update(self, time_step, enemies):
         """Move every shot, check for hits, and return the points earned this frame."""

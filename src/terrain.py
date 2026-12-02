@@ -129,6 +129,19 @@ class Terrain:
             "width": float(width),
         })
 
+    def clear_runway(self, clear_until_screen_x):
+        """Remove every crater that starts left of clear_until_screen_x.
+
+        Used when the rover respawns after losing a life, so it never drops
+        straight back into a hole. (Added by Claude Code for Phase 3 lives.)
+        """
+        clear_until_world_x = self.distance_traveled + clear_until_screen_x
+        kept_craters = []
+        for crater in self.craters:
+            if crater["left_world_x"] >= clear_until_world_x:
+                kept_craters.append(crater)
+        self.craters = kept_craters
+
     def draw(self, screen):
         """Draw all three parallax layers from farthest (stars) to closest (ground)."""
         self._draw_sky_and_planet(screen)

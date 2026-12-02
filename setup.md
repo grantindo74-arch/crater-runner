@@ -210,3 +210,25 @@ To avoid merge conflicts, **Antigravity** and **Claude Code** work on separate G
 4. **Game loop (automated, headless):** start → play → fire → crash → Game Over → restart runs with no errors, and score resets to 0 on restart. **Pass:** no errors, score resets.
 5. **Browser:** the `pygbag` build loads, plays, fires and crashes with no new console errors. **Pass:** only pygbag's known `browserfs.min.js` 404 noise.
 6. **Builder playtest:** you play it and say it feels fair. **Pass:** your OK.
+
+## 12. Phase 3 Plan — Claude Code's Part (added 2026-12-02)
+
+### Steps
+1. **`src/checkpoints.py` (new):** `CheckpointTracker` counts distance and announces each named checkpoint (every `DISTANCE_PER_CHECKPOINT` pixels), adds `POINTS_PER_CHECKPOINT`, and starts a new lap after the last name.
+2. **Lives:** the rover starts with `ROVER_STARTING_LIVES` (3). A crash costs one life; after a short pause (`RESPAWN_DELAY`) the rover respawns on a cleared stretch of ground. Losing the last life shows Game Over.
+3. **`src/terrain.py` (small addition to Antigravity's file):** `clear_runway()` removes craters near the rover so a respawn never drops it straight into a hole.
+4. **`src/hud.py`:** top bar shows score, the next checkpoint's name with a progress bar, and remaining lives as small rover icons; a banner announces each checkpoint.
+5. **`main.py`:** wire in `SoundBank` (unlock on first click/key, jump/fire/explosion/crash/checkpoint sounds, `M` to mute), checkpoints and lives. `rover.jump()` and `weapons.fire()` return `True` when they actually happen, so sounds only play then.
+
+### Decisions (2026-12-02)
+- **Original checkpoint names instead of letters A–E** (keeps the game its own, see Section 2): Basalt Ridge, Dust Basin, Echo Rille, Glass Flats, Beacon Rim. Replaces `CHECKPOINT_LABELS` with `CHECKPOINT_NAMES` in `settings.py`.
+- After the fifth checkpoint the names repeat as "Lap 2", "Lap 3"…; faster sectors per lap are left for later.
+- Checkpoint logic lives in its own `src/checkpoints.py` so `main.py` stays under ~200 lines.
+
+### What "Done" Means — Tests and Pass Criteria (written before testing)
+1. **Checkpoints (automated):** driving `DISTANCE_PER_CHECKPOINT` announces the first name and adds `POINTS_PER_CHECKPOINT` exactly once; after the fifth name, lap 2 starts at the first name. **Pass:** all true.
+2. **Lives (automated):** with 3 lives a crash leaves 2, the rover respawns after `RESPAWN_DELAY` uncrashed with no crater within 300 px ahead of it; the third crash shows Game Over; restarting gives 3 lives, score 0 and the first checkpoint again. **Pass:** all true.
+3. **Sounds (automated, silent audio device):** jumping, firing, destroying something, crashing and reaching a checkpoint each trigger their sound; `M` mutes and unmutes. **Pass:** all true.
+4. **Game loop (automated, headless):** start → play → crash → respawn → Game Over → restart runs with no errors; `main.py`, `hud.py` and `checkpoints.py` each stay under ~200 lines. **Pass:** no errors, sizes OK.
+5. **Browser:** the `pygbag` build loads and plays with no Python errors, and the browser's audio is running after the first click. **Pass:** both true.
+6. **Builder playtest:** you play it and say it feels good. **Pass:** your OK.

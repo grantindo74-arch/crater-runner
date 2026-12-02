@@ -64,13 +64,14 @@ class Rover:
 
     def jump(self):
         """Launch the rover upward, but only if at least one wheel is on the ground
-        (so you can't jump again in mid-air)."""
+        (so you can't jump again in mid-air). Returns True if the jump happened."""
         if self.is_crashed or not self.any_wheel_on_ground():
-            return
+            return False
         # Give every wheel the same upward speed so the rover rises as one piece.
         for wheel in self.wheels:
             wheel.vertical_speed = settings.ROVER_JUMP_VELOCITY
             wheel.is_touching_ground = False
+        return True
 
     def update(self, time_step, scroll_speed, terrain):
         """Move the rover forward in time by `time_step` seconds."""
