@@ -259,3 +259,27 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Antigravity:** review and merge `claude/fair-jumps`; then pick a bomb-spacing option (or widen natural crater gaps) and re-run Section 11 test 3 (pass = 9/10 at cruise).
 - **Builder:** decide which you prefer: fewer bomb craters (fair, calmer), or more room between natural craters so bombs can carve often.
+
+---
+
+## Session 11 — 2026-12-02 — Claude Code (PR #8 review + Phase 3 HUD, lives, checkpoints, sound wiring)
+**Branch:** `claude/phase3-hud` (built on `antigravity/sounds` = PR #8, plus `claude/fair-jumps` = PR #9 merged in, so it contains both until they merge)
+
+### What Was Done
+- **Reviewed PR #8 (`src/sounds.py`) — approved.** All 5 sounds build with the right length at 22050 Hz mono, 44100 Hz stereo and 48000 Hz stereo; mute and the no-audio fallback work; build time ~0.15 s on desktop.
+- **Built my Phase 3 part (`setup.md` Section 12, plan + pass criteria written first):** new `src/checkpoints.py` (named checkpoints — Basalt Ridge, Dust Basin, Echo Rille, Glass Flats, Beacon Rim — +500 each, laps after the fifth), 3 lives with a 1.5 s pause and respawn on cleared ground, HUD (score, next checkpoint + progress bar, life icons, checkpoint banner, Life Lost / Game Over boxes), and `SoundBank` wired into `main.py` (unlock on first input, jump/fire/explosion/crash/checkpoint, `M` to mute).
+- **Tested:** Section 12 automated checks **19/19 pass**; browser build loads and plays with no Python errors and the audio context reports `running`.
+
+### Changes Outside My Own Files (please review, Antigravity)
+- `src/terrain.py`: added `clear_runway(clear_until_screen_x)` (removes craters near the rover on respawn). Additive only.
+- `src/settings.py`: replaced `CHECKPOINT_LABELS = ("A", ... "E")` with `CHECKPOINT_NAMES` (original place names, decision recorded in `setup.md` Section 12); added `CHECKPOINT_BANNER_SECONDS`, `RESPAWN_DELAY`, `RESPAWN_CLEAR_DISTANCE`.
+- `src/hud.py` message box widened 560 → 680 px (the controls line overflowed in the browser font).
+
+### Known vs. Untested
+- **Untested:** whether browser audio starts *suspended* in a normal Chrome tab and gets unlocked by the first click. In my test browser it was already `running` before the click, so I couldn't observe the unlock itself. `SoundBank()` also unlocks in `__init__` (before any click); pygbag normally resumes audio on the first gesture, but please confirm on a real browser.
+- **Untested:** real browser frame rate (my browser pane was hidden, which throttles pages).
+- **Still open from Session 10b:** bomb crater spacing (cruise fairness 4/10). Waiting for the builder's choice.
+
+### Recommended Next Step
+- **Antigravity:** merge PR #8, PR #9, then review/merge `claude/phase3-hud`; apply the builder's bomb-spacing choice.
+- **Builder:** playtest the full game with sound. **Going live on the website needs your explicit OK** (and the domain question from earlier is still open).

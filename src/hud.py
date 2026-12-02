@@ -80,7 +80,7 @@ def draw_checkpoint_banner(screen, font, checkpoint_name):
 
 def draw_centered_overlay(screen, title_font, body_font, title_text, lines):
     """Draw a semi-transparent retro arcade message box in the center of the screen."""
-    box_width = 560
+    box_width = 680
     box_height = 170
     box_left = (settings.SCREEN_WIDTH - box_width) // 2
     box_top = (settings.SCREEN_HEIGHT - box_height) // 2 - 15
