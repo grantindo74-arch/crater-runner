@@ -77,6 +77,7 @@ To ensure the game runs smoothly on `grantbuildswithai.com` without freezing the
 - **Async Game Loop:** `main.py` MUST run via `asyncio.run(main())` and execute `await asyncio.sleep(0)` once at the end of every frame inside the main loop.
 - **No Blocking Calls:** Never use `time.sleep()`, `input()`, or synchronous network calls.
 - **Audio Unlock Overlay:** Include a "Click or Press Any Key to Start" screen on launch so modern web browsers allow audio playback after user interaction.
+- **Clean Local Web Builds:** Avoid keeping `.venv/` inside the folder when running `pygbag --build .` locally (otherwise `pygbag` tries to pack `.venv/`). Keep `.venv` outside the repo or build from a clean `git archive` export. GitHub Actions is unaffected because it has no `.venv/` folder.
 
 ## 8. Multi-Agent Collaboration & Code Review Protocol
 **Google Antigravity** and **Claude Code** share this Git repository. Both agents must follow this protocol on every session:
