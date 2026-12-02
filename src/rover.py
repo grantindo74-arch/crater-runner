@@ -13,10 +13,9 @@ main.py uses it like this every frame:
 and calls rover.jump() when the player presses Up / W.
 """
 
-import math
-
 import pygame
 
+from src import rover_drawing
 from src import settings
 
 
@@ -46,6 +45,8 @@ class Rover:
         self.is_crashed = False
         self.wheel_spin_angle = 0.0   # How far the wheels have turned, in radians
         self.time_alive = 0.0         # Seconds since reset (used to blink the antenna light)
+        self.jump_buffer_left = 0.0   # Seconds a too-early jump press is still remembered
+        self.just_jumped = False      # True for one frame after a remembered jump happens
 
         # Spread the wheels evenly around the rover's center.
         # With 4 wheels and spacing 20 the offsets are -30, -10, +10, +30.
@@ -64,9 +65,14 @@ class Rover:
 
     def jump(self):
         """Launch the rover upward, but only if at least one wheel is on the ground
-        (so you can't jump again in mid-air). Returns True if the jump happened."""
-        if self.is_crashed or not self.any_wheel_on_ground():
+        (so you can't jump again in mid-air). Returns True if the jump happened.
+        A press while airborne is remembered for JUMP_BUFFER_SECONDS (see update)."""
+        if self.is_crashed:
             return False
+        if not self.any_wheel_on_ground():
+            self.jump_buffer_left = settings.JUMP_BUFFER_SECONDS
+            return False
+        self.jump_buffer_left = 0.0
         # Give every wheel the same upward speed so the rover rises as one piece.
         for wheel in self.wheels:
             wheel.vertical_speed = settings.ROVER_JUMP_VELOCITY
@@ -75,6 +81,7 @@ class Rover:
 
     def update(self, time_step, scroll_speed, terrain):
         """Move the rover forward in time by `time_step` seconds."""
+        self.just_jumped = False
         if self.is_crashed:
             return  # A crashed rover stays put; main.py decides what happens next.
         self.time_alive += time_step
@@ -92,6 +99,13 @@ class Rover:
             self.move_wheel(wheel, time_step, terrain)
             if self.wheel_is_lost_in_crater(wheel, terrain):
                 self.is_crashed = True
+
+        # Jump buffer: if a jump was pressed a moment too early (mid-bounce),
+        # do it now that a wheel is back on the ground. main.py checks just_jumped
+        # to play the jump sound.
+        self.jump_buffer_left = max(0.0, self.jump_buffer_left - time_step)
+        if self.jump_buffer_left > 0.0 and self.any_wheel_on_ground():
+            self.just_jumped = self.jump()
 
     def slide_toward_target_position(self, time_step, scroll_speed):
         """Braking lets the rover drift back toward ROVER_MIN_X; boosting pushes it
@@ -167,74 +181,6 @@ class Rover:
         left = self.screen_x - settings.ROVER_BODY_WIDTH / 2 + inset
         return pygame.Rect(int(left), int(top + inset), settings.ROVER_BODY_WIDTH - 2 * inset, int(lowest_tire - top - 2 * inset))
 
-    # ------------------------------------------------------------------ drawing
-
     def draw(self, screen):
-        """Draw the rover: wheels first, then struts, deck, cabin dome, cargo pod and antenna."""
-        deck_bottom = self.get_deck_bottom()
-        deck_height = settings.ROVER_BODY_HEIGHT // 2
-        deck_left = self.screen_x - settings.ROVER_BODY_WIDTH / 2
-        body_color = settings.COLOR_ROVER_BODY
-        if self.is_crashed:
-            body_color = make_darker(body_color, 0.5)
-
-        for wheel in self.wheels:
-            wheel_center = (self.screen_x + wheel.offset_from_center, wheel.center_y)
-            # Suspension strut: a short line from the chassis down to the wheel hub.
-            pygame.draw.line(screen, settings.COLOR_ROVER_HUBCAP, (wheel_center[0], deck_bottom), wheel_center, 2)
-            self.draw_wheel(screen, wheel_center)
-
-        # Deck: the long flat base of the rover.
-        deck = pygame.Rect(deck_left, deck_bottom - deck_height, settings.ROVER_BODY_WIDTH, deck_height)
-
-        # Cabin dome on the front half (the rover faces right). We draw a whole
-        # ellipse, then draw the deck on top of it so only the top half shows.
-        dome = pygame.Rect(self.screen_x - 2, deck.top - deck_height, settings.ROVER_BODY_WIDTH * 0.45, deck_height * 2)
-        pygame.draw.ellipse(screen, settings.COLOR_ROVER_COCKPIT, dome)
-        pygame.draw.rect(screen, body_color, deck, border_radius=4)
-
-        # Cargo pod on the back half, a darker shade of the body color.
-        pod = pygame.Rect(deck_left + 6, deck.top - 8, 22, 8)
-        pygame.draw.rect(screen, make_darker(body_color, 0.7), pod, border_radius=2)
-
-        # Antenna with a light that blinks once per second.
-        antenna_base = (deck_left + 10, pod.top)
-        antenna_tip = (deck_left + 6, pod.top - 14)
-        pygame.draw.line(screen, settings.COLOR_ROVER_HUBCAP, antenna_base, antenna_tip, 2)
-        if int(self.time_alive * 2) % 2 == 0:
-            pygame.draw.circle(screen, settings.COLOR_HUD_ACCENT, antenna_tip, 3)
-
-        # Headlight at the front.
-        pygame.draw.rect(screen, settings.COLOR_HUD_ACCENT, (deck.right - 4, deck.top + 2, 4, 4))
-
-        if self.is_crashed:
-            self.draw_crash_burst(screen, (self.screen_x, deck.top))
-
-    def draw_wheel(self, screen, center):
-        """A tire, a hubcap, and two spokes that turn as the rover rolls."""
-        radius = settings.ROVER_WHEEL_RADIUS
-        pygame.draw.circle(screen, settings.COLOR_ROVER_WHEEL, center, radius)
-        # A thin light rim so the dark tires stand out against the dark mountains.
-        pygame.draw.circle(screen, settings.COLOR_ROVER_HUBCAP, center, radius, 1)
-        pygame.draw.circle(screen, settings.COLOR_ROVER_HUBCAP, center, radius // 3)
-        # Each spoke runs through the center at the current spin angle.
-        # cos and sin turn an angle into an (x, y) direction.
-        for extra_angle in (0, math.pi / 2):
-            angle = self.wheel_spin_angle + extra_angle
-            dx = math.cos(angle) * (radius - 2)
-            dy = math.sin(angle) * (radius - 2)
-            pygame.draw.line(screen, settings.COLOR_ROVER_HUBCAP, (center[0] - dx, center[1] - dy), (center[0] + dx, center[1] + dy), 1)
-
-    def draw_crash_burst(self, screen, center):
-        """Eight orange lines shooting outward, like a little explosion."""
-        for line_number in range(8):
-            angle = line_number * math.pi / 4
-            end_x = center[0] + math.cos(angle) * 22
-            end_y = center[1] + math.sin(angle) * 22
-            pygame.draw.line(screen, settings.COLOR_UFO_BOMB, center, (end_x, end_y), 3)
-
-
-def make_darker(color, brightness):
-    """Return a darker version of an (R, G, B) color. brightness 0.5 = half as bright."""
-    red, green, blue = color
-    return (int(red * brightness), int(green * brightness), int(blue * brightness))
+        """Paint the rover on screen. The drawing code lives in src/rover_drawing.py."""
+        rover_drawing.draw_rover(self, screen)

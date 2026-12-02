@@ -317,3 +317,20 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 - **Builder:** OK the jump buffer (Section 13) before going live; boost is where players spend a lot of time.
 - **Antigravity:** nothing needed in your files. Hold the GitHub Pages deploy until the builder's playtest.
 
+---
+
+## Session 14 — 2026-12-02 — Claude Code (jump buffer built)
+**Branch:** `claude/jump-buffer`
+
+### What Was Done
+- **Jump buffer** (`src/rover.py`, `JUMP_BUFFER_SECONDS = 0.2` in `settings.py`): a jump pressed while the wheels are still bouncing from a landing is remembered and happens the moment a wheel touches down. `rover.just_jumped` tells `main.py` to play the jump sound for these. Builder approved the plan; buffer raised from 0.15 to 0.2 s after measuring the bounce (~0.17 s), recorded in `setup.md` Section 13.
+- **Fairness now:** cruise 10/10, boost 10/10, mixed speeds 10/10, full boost 7/10 (was 2, 1, 1 and 1). Phase 3 checks still 19/19.
+- Moved the rover's drawing into new `src/rover_drawing.py` (checked pixel-identical) so `rover.py` is back under 200 lines (186).
+
+### Known vs. Untested
+- **Untested:** a fresh browser (`pygbag`) build of this branch, and how the buffer feels to a human.
+
+### Recommended Next Step
+- **Antigravity:** review and merge PR `claude/jump-buffer`.
+- **Builder:** playtest at boost; then decide on going live.
+

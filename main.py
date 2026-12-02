@@ -150,6 +150,8 @@ async def main():
             explosions_before = len(enemies.explosions)
             terrain.update(time_step, scroll_speed)
             rover.update(time_step, scroll_speed, terrain)
+            if rover.just_jumped:
+                sounds.play_jump()  # A remembered (buffered) jump just happened.
             enemies.update(time_step, scroll_speed, terrain)
             # Weapons go before the crash check, so a last-moment shot still saves you.
             score += weapons.update(time_step, enemies)
