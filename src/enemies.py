@@ -83,14 +83,14 @@ class UFO:
         self.screen_y = float(base_y)
         self.horizontal_speed = float(horizontal_speed)
         self.flight_timer = random.uniform(0.0, 6.28)
-        self.bomb_cooldown = random.uniform(3.5, 5.5)
+        self.bomb_cooldown = random.uniform(1.0, 1.8)
 
     def update(self, time_step):
-        """Glide across the sky in a gentle wave; return a new Bomb when ready."""
+        """Glide across the sky in a lively wave; return a new Bomb when ready."""
         self.flight_timer += time_step
         self.screen_x += self.horizontal_speed * time_step
-        # Sine wave bobbing makes the UFO feel alive and slightly trickier to shoot.
-        self.screen_y = self.base_y + math.sin(self.flight_timer * 3.0) * 14.0
+        # Sine wave bobbing makes the UFO feel lively and fun to track.
+        self.screen_y = self.base_y + math.sin(self.flight_timer * 3.6) * 18.0
 
         # Bounce gently between the left and right edges of the sky so it patrols.
         if self.screen_x < 90:
@@ -100,9 +100,9 @@ class UFO:
 
         self.bomb_cooldown -= time_step
         if self.bomb_cooldown <= 0.0:
-            # Only drop bombs well ahead of the rover (> 1s reaction time at cruise).
-            if self.screen_x >= settings.ROVER_HOME_X + 240:
-                self.bomb_cooldown = random.uniform(4.0, 6.5)
+            # Drop bombs ahead of the rover so the player sees them fall and explode.
+            if self.screen_x >= settings.ROVER_HOME_X + 200:
+                self.bomb_cooldown = random.uniform(1.6, 2.8)
                 return Bomb(self.screen_x, self.screen_y + 12)
         return None
 
@@ -160,7 +160,7 @@ class EnemyManager:
         self.explosions = []  # Each item: {"x": float, "y": float, "timer": float}
         self.distance_since_last_hazard = 0.0
         self.next_hazard_gap = float(settings.ROCK_SPAWN_MIN_SPACING + 160)
-        self.ufo_spawn_timer = 4.0
+        self.ufo_spawn_timer = 1.8
 
     def update(self, time_step, scroll_speed, terrain):
         """Move all enemies, spawn new ones safely, and carve craters when bombs land."""
@@ -193,13 +193,13 @@ class EnemyManager:
                 self.next_hazard_gap = float(settings.ROCK_SPAWN_MIN_SPACING + random.randint(60, 220))
 
     def _update_ufos_and_bombs(self, time_step, terrain):
-        """Patrol UFOs (1 at a time) and safely carve craters on bomb impact."""
+        """Patrol UFOs (up to 2 at a time) and safely carve craters on bomb impact."""
         self.ufo_spawn_timer -= time_step
-        if self.ufo_spawn_timer <= 0.0 and len(self.ufos) < 1:
+        if self.ufo_spawn_timer <= 0.0 and len(self.ufos) < 2:
             patrol_y = random.randint(settings.UFO_PATROL_MIN_Y, settings.UFO_PATROL_MAX_Y)
-            speed = random.choice([-110.0, -85.0])
+            speed = random.choice([-165.0, -145.0, -130.0])
             self.ufos.append(UFO(settings.SCREEN_WIDTH + 30, patrol_y, speed))
-            self.ufo_spawn_timer = random.uniform(6.0, 9.0)
+            self.ufo_spawn_timer = random.uniform(3.0, 5.0)
 
         for ufo in self.ufos:
             dropped_bomb = ufo.update(time_step)
@@ -242,8 +242,8 @@ class EnemyManager:
         self.explosions = kept_explosions
 
     def _spawn_explosion(self, screen_x, screen_y):
-        """Add a brief expanding explosion ring at (screen_x, screen_y)."""
-        self.explosions.append({"x": float(screen_x), "y": float(screen_y), "timer": 0.25})
+        """Add a bright expanding explosion flash at (screen_x, screen_y)."""
+        self.explosions.append({"x": float(screen_x), "y": float(screen_y), "timer": 0.45})
 
     def get_rover_hazards(self):
         """Return a list of pygame.Rect hitboxes that crash the rover on contact."""
@@ -288,7 +288,12 @@ class EnemyManager:
         for bomb in self.bombs:
             bomb.draw(screen)
         for burst in self.explosions:
-            # Expand the ring as the timer counts down from 0.25s to 0.0s.
-            progress = 1.0 - (burst["timer"] / 0.25)
-            radius = int(6 + progress * 22)
-            pygame.draw.circle(screen, settings.COLOR_UFO_BOMB, (int(burst["x"]), int(burst["y"])), radius, 3)
+            # Expand an outer orange blast ring and a bright gold core flash.
+            progress = 1.0 - (burst["timer"] / 0.45)
+            cx = int(burst["x"])
+            cy = int(burst["y"])
+            outer_radius = int(8 + progress * 30)
+            pygame.draw.circle(screen, settings.COLOR_UFO_BOMB, (cx, cy), outer_radius, 3)
+            if progress < 0.55:
+                inner_radius = int((1.0 - progress / 0.55) * 14) + 2
+                pygame.draw.circle(screen, settings.COLOR_HUD_ACCENT, (cx, cy), inner_radius)
