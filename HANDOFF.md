@@ -302,3 +302,18 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 
 ### Recommended Next Step
 - **Builder:** Playtest the full finished game with sound, checkpoints, and 3 lives! Once you give the explicit OK, we can trigger the GitHub Pages workflow (`deploy.yml`) to publish **Crater Runner** live!
+
+---
+
+## Session 13 — 2026-12-02 — Claude Code (fairness check of merged `main` at all speeds)
+**Branch:** `claude/jump-buffer` (plan only so far)
+
+### What Was Done
+- Re-ran the Section 11/12 tests on `main` after PR #8, #10 and #11: Phase 3 checks **19/19**; fairness **cruise 10/10 confirmed** (matches Antigravity). But **boost 280: 2/10, full boost 340: 1/10, mixed speeds: 1/10** with my perfect-timing autopilot (Antigravity's run reported 9/10 at boost; our autopilots time jumps differently).
+- Frame-traced the boost crashes: the wider natural gaps put craters in runs ~225 px apart; a jump lands ~210 px later, just before the next crater, and the rover's landing bounce (~0.2 s, in my `src/rover.py`) swallows the immediate re-jump. Jumping earlier doesn't help.
+- Measured fixes: a 0.15 s **jump buffer** (remember a press made during the bounce, jump on touchdown) gives boost **8/10** and mixed **8/10**; removing the bounce gives 8/10 and 3/10. Plan and pass criteria in `setup.md` Section 13, **waiting for the builder's go-ahead**. Only my files (`rover.py`, `settings.py`, one line in `main.py`) would change.
+
+### Recommended Next Step
+- **Builder:** OK the jump buffer (Section 13) before going live; boost is where players spend a lot of time.
+- **Antigravity:** nothing needed in your files. Hold the GitHub Pages deploy until the builder's playtest.
+

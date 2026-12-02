@@ -232,3 +232,30 @@ To avoid merge conflicts, **Antigravity** and **Claude Code** work on separate G
 4. **Game loop (automated, headless):** start → play → crash → respawn → Game Over → restart runs with no errors; `main.py`, `hud.py` and `checkpoints.py` each stay under ~200 lines. **Pass:** no errors, sizes OK.
 5. **Browser:** the `pygbag` build loads and plays with no Python errors, and the browser's audio is running after the first click. **Pass:** both true.
 6. **Builder playtest:** you play it and say it feels good. **Pass:** your OK.
+
+## 13. Jump Buffer Fix — Claude Code (proposed 2026-12-02, waiting for builder go-ahead)
+
+### Why
+After the wider natural crater gaps (PR #11), cruise speed is fair (10/10), but at boost (280) the perfect-timing autopilot survives only **2/10**, mixed speeds **1/10**. Cause (frame trace): craters often come in runs about 225 px apart; a jump carries the rover ~210 px, so it lands just before the next crater and must jump again at once. A hard landing makes the wheels bounce for ~0.2 s, and `rover.jump()` is ignored while no wheel touches the ground, so the press is lost and the rover rolls in. A human would feel this as "I pressed jump and nothing happened".
+
+### Steps
+1. **`src/rover.py`:** if jump is pressed while no wheel is touching, remember the press for `JUMP_BUFFER_SECONDS` (0.15 s) and jump the moment a wheel touches down. The buffer runs out, so it can never become a mid-air double jump.
+2. **`src/settings.py`:** add `JUMP_BUFFER_SECONDS = 0.15`.
+3. **`main.py`:** play the jump sound for buffered jumps too (the rover reports when it jumped).
+
+### Measured beforehand (autopilot imitating a 0.15 s buffer, seeds 0–9, 60 s)
+| Speed | Now | With buffer | Bounce removed instead |
+| :--- | :--- | :--- | :--- |
+| Cruise 220 | 10/10 | 10/10 | 10/10 |
+| Boost 280 | 2/10 | 8/10 | 8/10 |
+| Full boost 340 | 1/10 | 4/10 | 3/10 |
+| Mixed | 1/10 | 8/10 | 3/10 |
+
+Full boost stays hard on purpose (risk and reward, like braking through wide craters).
+
+### What "Done" Means — Tests and Pass Criteria (written before testing)
+1. **Buffer works (automated):** pressing jump during a landing bounce makes the rover jump as soon as a wheel touches, within 0.15 s. **Pass:** true.
+2. **No double jump (automated):** pressing jump at the top of a jump (more than 0.15 s from landing) does nothing. **Pass:** true.
+3. **Fairness (automated, real game code):** cruise 10/10, boost 280 at least 8/10, mixed at least 8/10. **Pass:** all three.
+4. **No regressions:** Section 12 checks still 19/19; `rover.py` stays near ~200 lines. **Pass:** both.
+5. **Builder playtest:** jumping feels responsive at boost. **Pass:** your OK.
