@@ -222,12 +222,12 @@ class EnemyManager:
 
     def _can_carve_fair_crater(self, impact_x, terrain):
         """Return True if carving a crater at impact_x leaves a fair, jumpable gap."""
-        # Require at least 220 px ahead of the rover (~1 full second at cruise speed).
-        if impact_x < settings.ROVER_HOME_X + 220:
+        # Measure from ROVER_MAX_X so even a boosting rover gets full warning time.
+        if impact_x < settings.ROVER_MAX_X + 200:
             return False
-        # Stay at least 130 px away from any existing crater so craters never merge
-        # into an unjumpable mega-gap or force impossible back-to-back jumps.
-        for offset in range(-130, 131, 20):
+        # Stay at least 190 px away from any existing crater so jumping one crater
+        # never drops the rover straight into a newly carved bomb crater.
+        for offset in range(-190, 191, 10):
             if terrain.is_point_in_crater(impact_x + offset):
                 return False
         return True
