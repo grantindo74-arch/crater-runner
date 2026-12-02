@@ -110,6 +110,14 @@ LASER_SPEED = 620.0          # Forward laser travel speed (pixels per second)
 LASER_MAX_RANGE = 320        # How far forward a laser travels before fading
 MISSILE_SPEED = 460.0        # Upward missile travel speed (pixels per second)
 FIRE_COOLDOWN_SECONDS = 0.25 # Minimum time between shots (lower = faster fire)
+LASER_LENGTH = 16            # Length of each laser bolt in pixels
+LASER_THICKNESS = 4          # Height of each laser bolt (thicker = easier to hit small mines)
+MISSILE_WIDTH = 4            # Width of each upward missile in pixels
+MISSILE_LENGTH = 10          # Height of each upward missile in pixels
+
+# Crash hitbox: how many pixels to shave off each side of the rover's drawn shape.
+# A slightly smaller hitbox feels fair: grazing a rock with the edge of a tire won't count.
+ROVER_HITBOX_INSET = 4
 
 # =============================================================================
 # 7. ENEMIES & HAZARDS (Phase 2)

@@ -190,3 +190,23 @@ To avoid merge conflicts, **Antigravity** and **Claude Code** work on separate G
   - `carve_crater_at(screen_x, width)` blasts a new crater into the ground when a UFO bomb lands (Phase 2).
 - **Crater crash rule (`src/rover.py`):** Rather than an unfair instant death if a tire barely clips a crater edge, the rover crashes once any grounded wheel sinks deeper than `CRATER_CRASH_DEPTH` pixels below `GROUND_BASE_Y`.
 - **Braking + jumping wide craters (intentional playtest choice):** `SCROLL_SPEED_MIN` stays at `130.0` and `CRATER_MAX_WIDTH` at `74` for now — braking into a wide crater is meant to be risky so players need momentum for big jumps. We will playtest how this feels in Phase 1 and tune in `src/settings.py` if needed.
+
+## 11. Phase 2 Plan — Claude Code's Part (added 2026-12-02)
+
+### Steps
+1. **`src/weapons.py` (new):** `Weapons` class. `fire(rover)` launches a forward laser (at wheel-hub height so it hits rocks and mines) and an upward missile (from the cabin) together, limited by `FIRE_COOLDOWN_SECONDS`. `update(time_step, enemies)` moves shots, asks `enemies.check_laser_hit()` / `check_missile_hit()`, and returns the points earned. Plus `draw(screen)` and `reset()`.
+2. **`src/rover.py`:** add `rover.get_rect()` (a slightly forgiving hitbox for crashes) and light tire outlines so the wheels stand out against the dark mountains.
+3. **`src/hud.py` (new, early start on Claude's Phase 3 file):** move the top bar and message-box drawing out of `main.py`, and add the score to the bar and the Game Over box.
+4. **`main.py`:** create `EnemyManager` and `Weapons`, fire on `Space`, add points to `score`, crash when the rover's hitbox touches any rect from `enemies.get_rover_hazards()`, and reset enemies, weapons and score on a new run.
+
+### Decisions (2026-12-02)
+- Weapons live in a new `src/weapons.py` instead of inside `src/rover.py`, so both files stay under the ~200-line limit (Section 5). `setup.md` Section 10's table said "in `src/rover.py`"; this replaces that.
+- `main.py`'s drawing helpers move into `src/hud.py` now (instead of Phase 3) so `main.py` stays under ~200 lines after the Phase 2 wiring.
+
+### What "Done" Means — Tests and Pass Criteria (written before testing)
+1. **Weapons (automated):** a laser destroys a rock placed ahead (+100 points) and a mine (+150); a missile destroys a UFO directly overhead (+300); holding fire never shoots more than once per `FIRE_COOLDOWN_SECONDS`. **Pass:** all four checks true.
+2. **Collisions (automated):** driving into a rock, a mine or a falling bomb crashes the rover; jumping over a rock does not. **Pass:** all true.
+3. **Fair ground (automated):** an autopilot with perfect jump timing that also shoots every rock and mine survives 60 s at cruise speed in at least 9 of 10 random runs. **Pass:** ≥ 9/10. (Before Antigravity's bomb fix this is 0/10 — see `HANDOFF.md` Session 8.)
+4. **Game loop (automated, headless):** start → play → fire → crash → Game Over → restart runs with no errors, and score resets to 0 on restart. **Pass:** no errors, score resets.
+5. **Browser:** the `pygbag` build loads, plays, fires and crashes with no new console errors. **Pass:** only pygbag's known `browserfs.min.js` 404 noise.
+6. **Builder playtest:** you play it and say it feels fair. **Pass:** your OK.
