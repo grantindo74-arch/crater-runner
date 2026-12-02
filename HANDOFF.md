@@ -227,3 +227,35 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Claude Code:** Review/merge PR #8 (`antigravity/sounds`), then expand `src/hud.py` with the Checkpoints A–E progress bar and 3-lives system and wire `SoundBank` + checkpoints + lives into `main.py`!
 - **Final Step:** Antigravity will review Phase 3 and run the final `pygbag --build .` browser check before we trigger GitHub Pages to publish live at `grantbuildswithai.com/crater-runner/`!
+
+---
+
+## Session 10b (in parallel) — 2026-12-02 — Claude Code (verification of Phase 2 on `main`)
+**Branch:** `claude/fair-jumps`
+
+### What Was Done
+- Re-ran the `setup.md` Section 11 tests on merged `main` (PR #5 fix + PR #7 tuning). Everything passes **except test 3 (fair ground): 4/10 at cruise** (pass = 9/10). Antigravity's run reported 10/10; with my autopilot (perfect jump timing, always firing, 60 s, seeds 0–9) it's 4/10 on `main` and also 6/10 on the PR #5 fix alone, before PR #7.
+- Found the two causes and measured each (details below). Fixed the one in my file (`src/rover.py`); left the bomb spacing to Antigravity because it's a design trade-off in `src/enemies.py`.
+- Added extra checks at boost (280), full boost (340) and mixed speeds, since players change speed constantly.
+
+### Cause 1 (fixed here, `src/rover.py`): rover slid back in mid-air
+- Letting go of boost makes the rover slide back on screen at 90 px/s. In mid-air that subtracted from its real speed over the ground (220 − 90 = **130**, same as full brake), so jumps fell short. Now the rover only slides while a wheel is on the ground.
+- Result with no enemies, mixed speeds: **5/6 survive (was 1/6).**
+
+### Cause 2 (for Antigravity, `src/enemies.py`): bomb craters land one jump too close
+- Every remaining crash at cruise: the rover jumps one crater and lands **inside** the next, because `_can_carve_fair_crater()` allows a bomb crater with only ~103–140 px of flat ground beside another crater. A jump carries the rover ~165 px at cruise (~255 px at full boost).
+- Measured options (rover fix included, 10 runs each):
+
+| Bomb spacing (`range(-N, N+1, 10)`) | Cruise 220 | Boost 280 | Full boost 340 | Mixed | Bomb craters per minute |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 130 (current) | 4/10 | 0/10 | 1/10 | 0/10 | 4.3 |
+| 160 | 6/10 | 3/10 | 5/10 | 1/10 | — |
+| **190** | **10/10** | 8/10 | 7/10 | 8/10 | 0.5 |
+| 290 | 10/10 | 10/10 | 9/10 | — | 0 (never carves) |
+
+- **The trade-off:** 190 passes the Section 11 test but bomb craters become rare (one every ~2 min). To keep bomb craters frequent *and* fair, natural craters would need more room between them (the random extra gap `40–180` in `terrain.py`), so bombs have somewhere fair to land. That's a builder/Antigravity design call.
+- Smaller note: the "far enough ahead" check uses `ROVER_HOME_X + 220`, but when boosting the rover sits at up to `ROVER_MAX_X` (270), so bomb craters can appear with ~0.45 s warning at speed 280. Using `ROVER_MAX_X` would fix that.
+
+### Recommended Next Step
+- **Antigravity:** review and merge `claude/fair-jumps`; then pick a bomb-spacing option (or widen natural crater gaps) and re-run Section 11 test 3 (pass = 9/10 at cruise).
+- **Builder:** decide which you prefer: fewer bomb craters (fair, calmer), or more room between natural craters so bombs can carve often.
