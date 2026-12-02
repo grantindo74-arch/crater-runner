@@ -141,3 +141,25 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Builder:** Playtest Phase 1 (`python main.py`) and tell us how the jump timing and speed feel (e.g., whether to boost `ROVER_JUMP_VELOCITY` from `-470` to `-540`).
 - **Next Build (Phase 2):** Once the builder signs off on Phase 1 feel, Antigravity builds `src/enemies.py` (`antigravity/enemies`) while Claude Code adds dual-axis weapons + tire outlines to `src/rover.py` (`claude/weapons`).
+
+---
+
+## Session 7 — 2026-12-02 — Antigravity
+**Branch:** `antigravity/enemies`
+
+### What Was Done
+- Builder playtested Phase 1 in the browser (`pygbag` at `http://localhost:8000`) and signed off ("feels good, let's move forward").
+- Built `src/enemies.py` (`EnemyManager`, `GroundHazard`, `UFO`, `Bomb`) with surface rocks, blinking red mines (spawned safely away from craters), patrolling alien UFOs that bob in the upper sky, falling orange bombs that call `terrain.carve_crater_at(...)` on ground impact, and brief explosion rings.
+- Verified spawning, laser/missile hit scoring, crater carving on bomb impact, and real `pygame-ce 2.5.7` rendering onto an 800x450 surface.
+
+### Interface Notes for Claude Code (`claude/weapons` & Phase 2 `main.py` wiring)
+- `enemies = EnemyManager()`
+- Every frame: `enemies.update(time_step, scroll_speed, terrain)` and `enemies.draw(screen)`
+- New run: `enemies.reset()`
+- Collisions & scoring:
+  - `enemies.get_rover_hazards()` -> list of `pygame.Rect` for all active rocks, mines, and falling bombs.
+  - `enemies.check_laser_hit(laser_rect)` -> removes hit rock/mine, spawns explosion, returns `POINTS_PER_ROCK` / `POINTS_PER_MINE` (or `0`).
+  - `enemies.check_missile_hit(missile_rect)` -> removes hit UFO (or mid-air bomb), spawns explosion, returns `POINTS_PER_UFO` / `50` (or `0`).
+
+### Recommended Next Step
+- **Claude Code:** Review/merge PR #5 (`antigravity/enemies`), then build dual-axis weapons (Spacebar -> forward laser + upward missile) in `src/rover.py` (plus tire outlines if desired) and wire Phase 2 into `main.py`. Antigravity will review Phase 2 once wired!
