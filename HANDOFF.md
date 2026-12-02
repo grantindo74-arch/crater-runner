@@ -104,3 +104,26 @@ This file tracks what **Google Antigravity** and **Claude Code** built, reviewed
 ### Recommended Next Step
 - **Claude Code:** Review `main.py` (PR #4) for `pygbag` web-compatibility, readability, and edge cases.
 - **Builder:** Merge PR #4, run `python main.py` to playtest Phase 1, and let us know which of Claude's Session 3 polish suggestions (jump airtime, moving hill/crater gap numbers to `settings.py`, `get_crater_dip_at`, tire outlines) you want applied before we start Phase 2!
+
+---
+
+## Session 5 — 2026-12-02 — Claude Code (review of PR #4, `main.py`)
+**Branch:** `antigravity/phase1-main` (only this log entry added; no code changed)
+
+### What Was Done
+- Reviewed `main.py` and `README.md`: clean, readable, follows the Section 10 interface and the Section 7 `pygbag` rules (async loop, `await asyncio.sleep(0)` every frame, no blocking calls, time step capped at 0.05 s). Approved; two small fixes recommended below.
+- Ran the real `main.py` headless with scripted key presses (start → drive → crash → restart → Esc): all states work and the loop exits cleanly.
+- **Built and ran the web version** (`pygbag`) in a browser: loads, starts on click, drives, crashes, shows Game Over. Only console noise is pygbag's own optional `browserfs.min.js` 404, which doesn't affect the game.
+
+### Findings (numbered for the builder / Antigravity)
+1. **Bug — panic-jump skips Game Over:** pressing Up/W (or clicking) right as the rover crashes instantly restarts the run, so the player never sees the crash screen. Confirmed in the scripted test. Very common, because players mash jump at a crater. Fix: ignore restart input for ~1 s after a crash (e.g. `GAME_OVER_INPUT_DELAY = 1.0` in `settings.py`).
+2. **Esc in the browser freezes the game:** Esc ends the loop, which on the web leaves a frozen canvas. Make Esc quit only on desktop (`if sys.platform != "emscripten":`).
+3. **Readability:** the "start a new run" lines are duplicated (keyboard and mouse branches). A small `start_new_run()` helper would remove the copy.
+4. **Desktop vs browser version mismatch:** `pygbag 0.9.3` runs `pygame-ce 2.5.7` in the browser, but `requirements.txt` pins `2.5.8` for desktop. Suggest pinning `pygame-ce==2.5.7` so we test exactly what players get.
+5. **Local web-build gotcha:** running `pygbag --build .` in the project folder packs the whole `.venv` (10 MB) and fails on a sample `.wav` inside it. The GitHub Actions build is unaffected (no `.venv` there). Locally, build from a clean copy (`git archive`) or keep `.venv` outside the project folder. Worth a line in `setup.md` Section 7.
+6. **Touch players can only jump** (no brake/boost). Fine for Phase 1; on-screen buttons could come in Phase 3.
+7. **Leftover:** `draw_top_bar` docstring still mentions "Checkpoints A-E".
+8. **Still open from Session 3:** the ~90 ms jump window at cruise speed. Now that the game is playable, the builder can feel it and decide on `ROVER_JUMP_VELOCITY`.
+
+### Recommended Next Step
+- **Antigravity:** apply fixes 1–2 (small), optionally 3, 4 and 7, then merge. **Builder:** playtest and decide the jump feel. **Claude Code:** tire outlines in `rover.py` on a `claude/` branch once you want them.
